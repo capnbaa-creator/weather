@@ -1,8 +1,8 @@
 import L from "leaflet";
 import { tileUrl, type RadarFrame } from "../data/mesonet";
 
-// Default view: Chicago tri-state area. Zoom 4 shows the continental US.
-const HOME: L.LatLngTuple = [41.88, -87.63];
+// Default view: Memphis / Southaven (TN-MS-AR tri-state). Zoom 4 shows the continental US.
+const HOME: L.LatLngTuple = [35.07, -90.03];
 
 export function createMap(el: HTMLElement) {
   const map = L.map(el, { center: HOME, zoom: 7, minZoom: 4, maxZoom: 12, zoomControl: false });
