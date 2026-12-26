@@ -6,4 +6,4 @@ Personal precipitation-focused weather map. Vite + TypeScript + Leaflet, deploye
 - `npm test` — unit tests
 - `npm run build` — type-check and build to `dist/`
 
-Data: radar tiles from the Iowa Environmental Mesonet (NWS NEXRAD). Basemap © OpenStreetMap contributors, © CARTO.
+Data: radar tiles from the Iowa Environmental Mesonet (NWS NEXRAD). Basemap: Esri Dark Gray Canvas (Esri, HERE, Garmin, © OpenStreetMap contributors).

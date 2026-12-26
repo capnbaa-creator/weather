@@ -8,16 +8,18 @@ export function createMap(el: HTMLElement) {
   const map = L.map(el, { center: HOME, zoom: 7, minZoom: 4, maxZoom: 12, zoomControl: false });
   L.control.zoom({ position: "topright" }).addTo(map);
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
-    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  // Esri Dark Gray Canvas: no API key. Base layer below the radar, labels above it.
+  const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas";
+  L.tileLayer(`${ESRI}/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, {
+    maxNativeZoom: 16,
+    attribution: "Basemap: Esri, HERE, Garmin, &copy; OpenStreetMap contributors",
   }).addTo(map);
 
   // Place names sit above the radar so towns stay readable under precipitation.
   map.createPane("labels").style.zIndex = "450";
   map.getPane("labels")!.style.pointerEvents = "none";
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd", pane: "labels",
+  L.tileLayer(`${ESRI}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, {
+    maxNativeZoom: 16, pane: "labels",
   }).addTo(map);
 
   let radar: L.TileLayer | null = null;
