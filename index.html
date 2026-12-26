@@ -8,7 +8,18 @@
   </head>
   <body>
     <div id="map"></div>
-    <div id="status" role="status">Loading radar…</div>
+    <div id="panel">
+      <div id="status" role="status">
+        <span id="badge">RADAR</span>
+        <span id="status-main">Loading…</span>
+        <span id="status-sub"></span>
+      </div>
+      <div id="controls">
+        <button id="play" type="button" aria-label="Play">▶</button>
+        <input id="scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Timeline" />
+        <button id="now" type="button">Now</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

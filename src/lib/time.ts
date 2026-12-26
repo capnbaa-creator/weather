@@ -28,14 +28,34 @@ export function floorTo5Min(d: Date): Date {
   return new Date(Math.floor(d.getTime() / step) * step);
 }
 
-/** e.g. "3:45 PM CST" — always Central, with the zone abbreviation. */
-export function formatCentral(d: Date): string {
+const centralDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: DISPLAY_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+});
+
+/**
+ * e.g. "3:45 PM CST" — always Central, with the zone abbreviation.
+ * If `relativeTo` is given and falls on a different Central calendar day,
+ * the weekday is added ("Sat 9:15 AM CST") so tomorrow is never mistaken for today.
+ */
+export function formatCentral(d: Date, relativeTo?: Date): string {
+  const otherDay = relativeTo !== undefined && centralDay.format(d) !== centralDay.format(relativeTo);
   return new Intl.DateTimeFormat("en-US", {
     timeZone: DISPLAY_ZONE, hour: "numeric", minute: "2-digit", timeZoneName: "short",
-  }).format(d);
+    ...(otherDay ? { weekday: "short" } : {}),
+  }).format(d).replace(",", "");
 }
 
 /** Whole minutes between a frame time and now (never negative). */
 export function ageMinutes(frame: Date, now: Date): number {
   return Math.max(0, Math.floor((now.getTime() - frame.getTime()) / 60_000));
+}
+
+/** "now", "12 min ago", "1 h 5 min ago", "in 2 h 50 min", "in 3 h". */
+export function formatOffset(target: Date, now: Date): string {
+  const mins = Math.trunc((target.getTime() - now.getTime()) / 60_000);
+  const abs = Math.abs(mins);
+  if (abs === 0) return "now";
+  const h = Math.floor(abs / 60), m = abs % 60;
+  const span = h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+  return mins < 0 ? `${span} ago` : `in ${span}`;
 }

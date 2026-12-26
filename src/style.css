@@ -1,8 +1,50 @@
 html, body { margin: 0; height: 100%; background: #10151c; font-family: system-ui, sans-serif; }
 #map { position: absolute; inset: 0; background: #10151c; }
-#status {
-  position: absolute; z-index: 1000; left: 10px; top: calc(10px + env(safe-area-inset-top));
-  padding: 6px 12px; border-radius: 8px;
-  background: rgba(16, 21, 28, 0.85); color: #e8edf2; font-size: 14px; white-space: nowrap;
+
+.leaflet-control-attribution {
+  font-size: 9px; background: rgba(16, 21, 28, 0.6) !important; color: #8b96a3;
+  max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-#status.stale { color: #ffb454; }
+.leaflet-control-attribution a { color: inherit; }
+
+#panel {
+  position: absolute; z-index: 1000; left: 8px; right: 8px;
+  bottom: calc(8px + env(safe-area-inset-bottom));
+  padding: 10px 12px; border-radius: 12px;
+  background: rgba(16, 21, 28, 0.9); color: #e8edf2;
+  touch-action: manipulation;
+}
+#status { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 15px; min-height: 22px; }
+#badge {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
+  padding: 2px 6px; border-radius: 4px; background: #2f6f4f; color: #fff;
+}
+#status-main { font-weight: 600; font-variant-numeric: tabular-nums; }
+#status-sub { flex-basis: 100%; font-size: 13px; color: #9aa6b2; min-height: 17px; }
+#panel.forecast #badge { background: #7a4fd0; }
+#panel.stale #status-sub { color: #ffb454; }
+
+#controls { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+#controls button {
+  flex: none; height: 40px; min-width: 44px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: #26303b; color: #e8edf2; font-size: 15px;
+}
+#controls button:disabled { opacity: 0.4; }
+/* Track is green up to "now" and purple after it: observed vs. forecast. */
+#scrub {
+  flex: 1; min-width: 0; height: 40px; margin: 0; background: transparent;
+  -webkit-appearance: none; appearance: none;
+}
+#scrub::-webkit-slider-runnable-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, #2f6f4f 0 var(--now, 100%), #7a4fd0 var(--now, 100%) 100%);
+}
+#scrub::-moz-range-track {
+  height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, #2f6f4f 0 var(--now, 100%), #7a4fd0 var(--now, 100%) 100%);
+}
+#scrub::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #e8edf2; border: 0;
+}
+#scrub::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #e8edf2; border: 0; }

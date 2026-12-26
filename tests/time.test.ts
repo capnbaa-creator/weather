@@ -48,3 +48,29 @@ describe("ageMinutes", () => {
     expect(ageMinutes(f, new Date("2026-12-24T21:40:00Z"))).toBe(0);
   });
 });
+
+import { formatOffset } from "../src/lib/time";
+
+describe("formatCentral with a reference day", () => {
+  const now = new Date("2026-12-26T00:30:00Z"); // Fri 6:30 PM CST
+  it("omits the weekday on the same Central day, even when the UTC date differs", () => {
+    expect(formatCentral(new Date("2026-12-25T23:00:00Z"), now)).toBe("5:00 PM CST");
+    expect(formatCentral(new Date("2026-12-26T05:45:00Z"), now)).toBe("11:45 PM CST");
+  });
+  it("adds the weekday once the Central date changes", () => {
+    expect(formatCentral(new Date("2026-12-26T06:00:00Z"), now)).toBe("Sat 12:00 AM CST");
+    expect(formatCentral(new Date("2026-12-26T16:00:00Z"), now)).toBe("Sat 10:00 AM CST");
+  });
+});
+
+describe("formatOffset", () => {
+  const now = new Date("2026-12-26T00:30:30Z");
+  const at = (s: string) => formatOffset(new Date(s), now);
+  it("describes past, present, and future", () => {
+    expect(at("2026-12-26T00:30:00Z")).toBe("now");
+    expect(at("2026-12-26T00:18:00Z")).toBe("12 min ago");
+    expect(at("2026-12-25T23:25:00Z")).toBe("1 h 5 min ago");
+    expect(at("2026-12-26T03:21:00Z")).toBe("in 2 h 50 min");
+    expect(at("2026-12-26T03:31:00Z")).toBe("in 3 h");
+  });
+});

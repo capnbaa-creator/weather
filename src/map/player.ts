@@ -1,0 +1,55 @@
+import L from "leaflet";
+import { tileUrl } from "../data/mesonet";
+import type { Frame } from "../lib/timeline";
+
+const OPACITY = 0.75;
+
+/**
+ * Shows one timeline frame at a time. Only the current frame and its neighbours are kept
+ * on the map (invisible, preloading) so panning does not reload dozens of layers.
+ */
+export function createRadarPlayer(map: L.Map) {
+  const layers = new Map<string, L.TileLayer>();
+  let visible: L.TileLayer | null = null;
+  let pending: L.TileLayer | null = null;
+
+  function ensure(name: string): L.TileLayer {
+    let layer = layers.get(name);
+    if (!layer) {
+      layer = L.tileLayer(tileUrl(name), {
+        opacity: 0, maxNativeZoom: 10,
+        attribution: "Radar &amp; HRRR: Iowa Environmental Mesonet / NWS",
+      }).addTo(map);
+      layers.set(name, layer);
+    }
+    return layer;
+  }
+
+  function show(frames: Frame[], index: number) {
+    const n = frames.length;
+    const want = new Set([index - 1, index, index + 1, index + 2].map((k) => frames[((k % n) + n) % n].layer));
+    for (const [name, layer] of layers) {
+      if (!want.has(name) && layer !== visible) { layer.remove(); layers.delete(name); }
+    }
+    for (const name of want) ensure(name);
+
+    const target = layers.get(frames[index].layer)!;
+    pending = target;
+    // Keep the previous frame on screen until the new one has drawn, to avoid a blank flash.
+    const swap = () => {
+      if (pending !== target) return;
+      if (visible && visible !== target) visible.setOpacity(0);
+      target.setOpacity(OPACITY);
+      visible = target;
+    };
+    if (target.isLoading()) target.once("load", swap); else swap();
+  }
+
+  /** True once a frame's tiles have finished loading (used to pace playback). */
+  function ready(frame: Frame): boolean {
+    const layer = layers.get(frame.layer);
+    return !!layer && !layer.isLoading();
+  }
+
+  return { show, ready };
+}
