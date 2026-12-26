@@ -2,7 +2,8 @@ import "leaflet/dist/leaflet.css";
 import "./style.css";
 import { createMap, HOME_POINT } from "./map/map";
 import { createWindLayer } from "./map/wind";
-import { fetchHistory, fetchLatest, fetchStations, type Observation, type Station } from "./data/nws";
+import { fetchStations, type Station } from "./data/nws";
+import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
 import { renderConditions } from "./ui/conditions";
 import { createRadarPlayer } from "./map/player";
 import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
@@ -109,7 +110,8 @@ refresh();
 setInterval(refresh, 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 
-// ---- Local conditions: wind and pressure from the nearest NWS stations ----
+// ---- Local conditions: wind and pressure at the nearest airport stations ----
+// NWS supplies the list of nearby stations; Iowa Mesonet supplies the observations.
 
 const conditionsEl = $("conditions");
 let stations: Station[] = [];
@@ -120,7 +122,12 @@ let conditionsFailed = false;
 let conditionsSeq = 0;
 
 const selected = () => stations.find((s) => s.id === selectedId) ?? null;
-const windLayer = createWindLayer(map, (id) => { selectedId = id; history = []; refreshConditions(); });
+const windLayer = createWindLayer(map, (id) => {
+  if (id === selectedId) return;
+  selectedId = id;
+  history = [];
+  refreshConditions();
+});
 
 function renderLocal() {
   renderConditions(conditionsEl, selected(), history, conditionsFailed);
@@ -135,17 +142,19 @@ async function refreshConditions() {
       stations = await fetchStations(HOME_POINT.lat, HOME_POINT.lon);
       selectedId ??= stations[0]?.id ?? null;
     }
-    const id = selectedId;
-    if (!id) throw new Error("No stations");
-    const [hist] = await Promise.all([
-      fetchHistory(id),
-      // Other stations only feed the map arrows; one failing must not block the rest.
-      ...stations.filter((s) => s.id !== id).map((s) =>
-        fetchLatest(s.id).then((o) => { if (o) latestByStation.set(s.id, o); }).catch(() => {})),
-    ]);
+    const currents: Map<string, Current> = await fetchCurrents(stations.map((s) => iemId(s.id)));
     if (seq !== conditionsSeq) return; // a newer refresh (or station change) superseded this one
+    latestByStation.clear();
+    for (const s of stations) {
+      const c = currents.get(iemId(s.id));
+      if (c) latestByStation.set(s.id, c.obs);
+    }
+    const id = selectedId, current = id ? currents.get(iemId(id)) : undefined;
+    if (!id || !current) throw new Error("No report for the selected station");
+    renderLocal(); // map arrows can update before the history arrives
+    const hist = await fetchHistory(iemId(id), current);
+    if (seq !== conditionsSeq) return;
     history = hist;
-    if (hist[0]) latestByStation.set(id, hist.find((o) => o.windMph !== null) ?? hist[0]);
     conditionsFailed = false;
   } catch {
     if (seq !== conditionsSeq) return;
@@ -155,6 +164,6 @@ async function refreshConditions() {
 }
 
 refreshConditions();
-setInterval(refreshConditions, 5 * 60_000);
+setInterval(refreshConditions, 3 * 60_000);
 setInterval(renderLocal, 60_000); // keep "x min ago" current between fetches
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshConditions(); });

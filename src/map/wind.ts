@@ -1,5 +1,6 @@
 import L from "leaflet";
-import type { Observation, Station } from "../data/nws";
+import type { Station } from "../data/nws";
+import type { Observation } from "../data/observations";
 import { windArrow } from "../ui/conditions";
 
 /** Wind arrows at nearby stations. Arrows point downwind; the number is speed in mph. */

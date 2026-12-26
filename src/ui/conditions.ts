@@ -1,4 +1,5 @@
-import type { Observation, Station } from "../data/nws";
+import type { Station } from "../data/nws";
+import type { Observation } from "../data/observations";
 import { pressureTrend } from "../lib/pressure";
 import { ageMinutes, formatCentral, formatOffset } from "../lib/time";
 import { compass16 } from "../lib/units";
