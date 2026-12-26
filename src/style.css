@@ -72,3 +72,50 @@ html, body { margin: 0; height: 100%; background: #10151c; font-family: system-u
 .wind-marker .mph { font-size: 12px; font-weight: 700; color: #e8edf2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
 .wind-marker.selected { color: #ffd166; }
 .wind-marker.selected .dot { background: #ffd166; }
+
+#open-forecast {
+  position: absolute; z-index: 1000; right: 10px; top: calc(86px + env(safe-area-inset-top));
+  height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
+  background: rgba(16, 21, 28, 0.9); color: #e8edf2; font-size: 14px; font-weight: 600;
+}
+
+/* ---- Forecast comparison sheet ---- */
+body.sheet-open { overflow: hidden; }
+#forecast {
+  position: fixed; inset: 0; z-index: 2000; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(10px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+  background: #10151c; color: #e8edf2; font-size: 14px;
+}
+#forecast[hidden] { display: none; }
+.f-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.f-title { font-size: 18px; font-weight: 700; }
+.f-sub { font-size: 13px; color: #9aa6b2; }
+.f-close { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: #26303b; color: #e8edf2; font-size: 16px; }
+.f-filters { display: flex; gap: 8px; margin: 10px 0 6px; }
+.f-range { height: 36px; padding: 0 14px; border: 1px solid #3d4854; border-radius: 18px; background: transparent; color: #c3ccd6; font-size: 14px; }
+.f-range[aria-pressed="true"] { background: #e8edf2; border-color: #e8edf2; color: #10151c; font-weight: 600; }
+.f-status { font-size: 12px; color: #9aa6b2; min-height: 16px; }
+.f-status.error { color: #ffb454; }
+
+.f-table {
+  position: sticky; top: calc(-10px - env(safe-area-inset-top)); z-index: 5;
+  width: 100%; margin: 6px 0 4px; border-collapse: collapse; background: #10151c;
+  font-variant-numeric: tabular-nums;
+}
+.f-table caption { text-align: left; padding: 6px 0 4px; font-weight: 600; background: #10151c; }
+.f-hint { font-weight: 400; font-size: 12px; color: #9aa6b2; }
+.f-table th { font-size: 11px; font-weight: 500; color: #9aa6b2; text-align: left; padding: 2px 4px; border-bottom: 1px solid #27303a; }
+.f-table td { padding: 5px 4px; border-bottom: 1px solid #1c242d; }
+.f-table .num { text-align: right; }
+.f-table tbody tr { cursor: pointer; }
+.f-table tr.off { opacity: 0.4; }
+.f-model { white-space: nowrap; }
+.f-key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.f-ai { margin-left: 6px; padding: 0 4px; border: 1px solid #5b6672; border-radius: 3px; font-size: 10px; color: #c3ccd6; vertical-align: 1px; }
+.f-spread td { color: #9aa6b2; font-size: 12px; border-bottom: 0; }
+
+.f-chart { margin-top: 14px; }
+.f-chart h3 { margin: 0 0 2px; font-size: 13px; font-weight: 600; color: #c3ccd6; }
+.f-chart .u-over { cursor: crosshair; }
+.f-foot { margin-top: 16px; font-size: 12px; line-height: 1.45; color: #9aa6b2; }
+.f-foot a { display: inline-block; margin-top: 6px; color: #9aa6b2; }

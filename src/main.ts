@@ -5,6 +5,7 @@ import { createWindLayer } from "./map/wind";
 import { fetchStations, type Station } from "./data/nws";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
 import { renderConditions } from "./ui/conditions";
+import { createForecastSheet } from "./ui/forecast";
 import { createRadarPlayer } from "./map/player";
 import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
 import { buildTimeline, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
@@ -167,3 +168,8 @@ refreshConditions();
 setInterval(refreshConditions, 3 * 60_000);
 setInterval(renderLocal, 60_000); // keep "x min ago" current between fetches
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshConditions(); });
+
+// ---- Forecast model comparison ----
+
+const forecastSheet = createForecastSheet($("forecast"), { ...HOME_POINT, name: "Memphis / Southaven" });
+$("open-forecast").addEventListener("click", () => { stop(); forecastSheet.open(); });
