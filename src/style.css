@@ -48,3 +48,27 @@ html, body { margin: 0; height: 100%; background: #10151c; font-family: system-u
   width: 22px; height: 22px; margin-top: -8px; border-radius: 50%; background: #e8edf2; border: 0;
 }
 #scrub::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #e8edf2; border: 0; }
+
+/* Keep the map credits clear of the timeline panel. */
+.leaflet-bottom { bottom: calc(118px + env(safe-area-inset-bottom)); }
+
+#conditions {
+  position: absolute; z-index: 1000; left: 8px; top: calc(8px + env(safe-area-inset-top));
+  min-width: 150px; max-width: 62vw; padding: 8px 10px; border-radius: 10px;
+  background: rgba(16, 21, 28, 0.88); color: #e8edf2; font-size: 14px; line-height: 1.35;
+}
+#conditions .c-head { font-weight: 600; font-variant-numeric: tabular-nums; }
+#conditions .c-age { font-size: 12px; color: #9aa6b2; margin-bottom: 4px; }
+#conditions.stale .c-age { color: #ffb454; }
+#conditions .c-row { display: flex; gap: 8px; }
+#conditions .c-key { flex: none; width: 62px; color: #9aa6b2; }
+#conditions .c-val { font-variant-numeric: tabular-nums; }
+#conditions .c-trend { display: block; margin-left: 70px; font-size: 12px; color: #c3ccd6; }
+#conditions .arrow { vertical-align: -2px; margin-right: 4px; color: #7fd1ff; }
+
+.wind-marker { display: flex; flex-direction: column; align-items: center; color: #7fd1ff; }
+.wind-marker .arrow { filter: drop-shadow(0 0 2px #000); }
+.wind-marker .dot { width: 8px; height: 8px; margin: 6px; border-radius: 50%; background: #7fd1ff; box-shadow: 0 0 2px #000; }
+.wind-marker .mph { font-size: 12px; font-weight: 700; color: #e8edf2; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.wind-marker.selected { color: #ffd166; }
+.wind-marker.selected .dot { background: #ffd166; }

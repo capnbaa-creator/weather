@@ -1,0 +1,108 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.98634,
+     35.05644
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KMEM",
+    "name": "Memphis International Airport"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.23333,
+     35.13333
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KAWM",
+    "name": "West Memphis, West Memphis Municipal Airport"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.34639,
+     34.68083
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KUTA",
+    "name": "Tunica, Tunica Municipal Airport"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.8929,
+     34.3635
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KPMU",
+    "name": "Batesville Panola County"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.53556,
+     34.38444
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KUOX",
+    "name": "Oxford, University-Oxford Airport"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.5123,
+     34.2997
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KCKM",
+    "name": "Fletcher Field, Clarksdale"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -89.8325,
+     35.93889
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KHKA",
+    "name": "Blytheville, Blytheville Municipal Airport"
+   }
+  },
+  {
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -90.64306,
+     35.83722
+    ]
+   },
+   "properties": {
+    "stationIdentifier": "KJBR",
+    "name": "Jonesboro, Jonesboro Municipal Airport"
+   }
+  }
+ ]
+}
