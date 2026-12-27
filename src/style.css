@@ -73,20 +73,23 @@ html, body { margin: 0; height: 100%; background: #10151c; font-family: system-u
 .wind-marker.selected { color: #ffd166; }
 .wind-marker.selected .dot { background: #ffd166; }
 
-#open-forecast {
+#sheet-buttons {
   position: absolute; z-index: 1000; right: 10px; top: calc(86px + env(safe-area-inset-top));
+  display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+}
+#sheet-buttons button {
   height: 40px; padding: 0 12px; border: 0; border-radius: 8px;
   background: rgba(16, 21, 28, 0.9); color: #e8edf2; font-size: 14px; font-weight: 600;
 }
 
 /* ---- Forecast comparison sheet ---- */
 body.sheet-open { overflow: hidden; }
-#forecast {
+.sheet {
   position: fixed; inset: 0; z-index: 2000; overflow-y: auto; -webkit-overflow-scrolling: touch;
   padding: calc(10px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
   background: #10151c; color: #e8edf2; font-size: 14px;
 }
-#forecast[hidden] { display: none; }
+.sheet[hidden] { display: none; }
 .f-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .f-title { font-size: 18px; font-weight: 700; }
 .f-sub { font-size: 13px; color: #9aa6b2; }
@@ -119,3 +122,20 @@ body.sheet-open { overflow: hidden; }
 .f-chart .u-over { cursor: crosshair; }
 .f-foot { margin-top: 16px; font-size: 12px; line-height: 1.45; color: #9aa6b2; }
 .f-foot a { display: inline-block; margin-top: 6px; color: #9aa6b2; }
+
+/* ---- Local forecast sheet ---- */
+.l-sun { margin-top: 6px; font-size: 13px; color: #c3ccd6; }
+.l-summary h3 { margin: 12px 0 2px; font-size: 13px; font-weight: 600; color: #c3ccd6; }
+.l-onset { margin: 0 0 6px; font-size: 14px; }
+.l-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.l-tile { padding: 6px 8px; border-radius: 8px; background: #1a222b; min-width: 0; }
+.l-tile-label { font-size: 11px; color: #9aa6b2; white-space: nowrap; }
+.l-tile-value { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.l-tile-sub { font-size: 11px; color: #9aa6b2; white-space: nowrap; }
+.l-readout {
+  position: sticky; top: calc(-10px - env(safe-area-inset-top)); z-index: 5;
+  margin-top: 12px; padding: 8px 0 6px; background: #10151c;
+}
+.l-at { font-weight: 600; margin-bottom: 4px; }
+.l-legend { margin-left: 10px; font-weight: 400; font-size: 12px; color: #9aa6b2; }
+.l-legend .f-key { margin-left: 8px; }

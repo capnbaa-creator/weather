@@ -1,8 +1,8 @@
-import uPlot from "uplot";
-import "uplot/dist/uPlot.min.css";
 import { MODELS, METRICS, fetchForecast, type Metric, type ModelForecast } from "../data/openmeteo";
 import { accumulate, spreadAt } from "../lib/forecast";
-import { DISPLAY_ZONE, formatCentral } from "../lib/time";
+import { formatCentral } from "../lib/time";
+import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
+import { createSheetFrame, el } from "./sheet";
 
 const CHARTS: Record<Metric, { title: string; unit: string; digits: number; short: string }> = {
   precip: { title: "Accumulated precipitation", unit: "in", digits: 2, short: "Rain in" },
@@ -12,14 +12,6 @@ const CHARTS: Record<Metric, { title: string; unit: string; digits: number; shor
 };
 const RANGES = [{ hours: 48, label: "48 hours" }, { hours: 168, label: "7 days" }];
 const CACHE_MS = 20 * 60_000;
-const INK = "#9aa6b2", GRID = "#27303a", AXIS = "#3d4854";
-
-const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-};
 
 /** Full-screen sheet comparing forecast models at one point. */
 export function createForecastSheet(root: HTMLElement, point: { lat: number; lon: number; name: string }) {
@@ -31,27 +23,13 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
   let plots: uPlot[] = [];
   let series: Record<Metric, (number | null)[][]> | null = null;
 
-  root.replaceChildren();
-  const head = el("div", "f-head");
-  const titleBox = el("div");
-  titleBox.append(el("div", "f-title", "Forecast models"), el("div", "f-sub", point.name));
-  const close = el("button", "f-close", "✕");
-  close.type = "button";
-  close.setAttribute("aria-label", "Close forecast");
-  head.append(titleBox, close);
-
-  const filters = el("div", "f-filters");
-  filters.setAttribute("role", "group");
-  filters.setAttribute("aria-label", "Time range");
-  const rangeBtns = RANGES.map((r) => {
-    const b = el("button", "f-range", r.label);
-    b.type = "button";
-    b.addEventListener("click", () => { rangeHours = r.hours; draw(); });
-    filters.append(b);
-    return b;
+  const frame = createSheetFrame(root, {
+    title: "Forecast models", sub: point.name, ranges: RANGES.map((r) => r.label),
+    onRange: (i) => { rangeHours = RANGES[i].hours; draw(); },
+    onOpen: () => { if (data) draw(); load(); }, // container width is only known once visible
+    onResize: () => { if (data) draw(); },
   });
-
-  const status = el("div", "f-status");
+  const { status } = frame;
   const table = el("table", "f-table");
   const charts = el("div", "f-charts");
   const foot = el("div", "f-foot");
@@ -63,7 +41,7 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
     el("div", undefined, "Each line is one model's forecast for this point. Where lines agree, confidence is higher; where they fan out, it is lower. Precipitation totals count from the top of the current hour. Lines end where a model's forecast ends."),
     credit,
   );
-  root.append(head, filters, status, table, charts, foot);
+  frame.content.append(table, charts, foot);
 
   const fmt = (v: number | null | undefined, digits: number) => (v === null || v === undefined ? "–" : v.toFixed(digits));
 
@@ -114,7 +92,6 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
   }
 
   function draw() {
-    rangeBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(RANGES[i].hours === rangeHours)));
     plots.forEach((p) => p.destroy());
     plots = [];
     charts.replaceChildren();
@@ -136,16 +113,12 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
       const box = el("section", "f-chart");
       box.append(el("h3", undefined, `${c.title} (${c.unit})`));
       charts.append(box);
-      const axis = { stroke: INK, grid: { stroke: GRID, width: 1 }, ticks: { stroke: AXIS, width: 1 }, font: "11px system-ui" };
       const plot = new uPlot({
-        width, height: 170,
-        tzDate: (ts) => uPlot.tzDate(new Date(ts * 1000), DISPLAY_ZONE),
-        legend: { show: false },
-        cursor: { y: false, drag: { x: false, y: false }, sync: { key: "forecast" }, points: { size: 8 } },
+        ...baseOptions(width, 170, "models"),
         scales: { x: { time: true }, y: { range: (_u, min, max) => padRange(min, max, m) } },
         axes: [
-          { ...axis, space: 60 },
-          { ...axis, size: 46, values: (_u, vals) => vals.map((v) => v.toFixed(c.digits === 0 ? 0 : 2)) },
+          { ...axisStyle, space: 60 },
+          { ...axisStyle, size: 46, values: (_u, vals) => vals.map((v) => v.toFixed(c.digits === 0 ? 0 : 2)) },
         ],
         series: [{}, ...MODELS.map((model) => ({
           label: model.label, stroke: model.color, width: 2, points: { show: false },
@@ -153,19 +126,7 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
         }))],
         hooks: { setCursor: [(u) => { const i = u.cursor.idx; if (typeof i === "number" && i !== cursorIdx) { cursorIdx = i; renderTable(); } }] },
       }, [time, ...series[m]] as uPlot.AlignedData, box);
-
-      // uPlot follows the mouse; this adds finger dragging. Vertical swipes still scroll the sheet.
-      const over = plot.over;
-      over.style.touchAction = "pan-y";
-      const move = (e: PointerEvent) => {
-        if (e.pointerType === "mouse") return;
-        const r = over.getBoundingClientRect();
-        // The third argument (publish to the other synced charts) exists at runtime but is missing from the typings.
-        (plot.setCursor as (o: { left: number; top: number }, fire?: boolean, pub?: boolean) => void)(
-          { left: Math.max(0, Math.min(r.width, e.clientX - r.left)), top: r.height / 2 }, true, true);
-      };
-      over.addEventListener("pointerdown", move);
-      over.addEventListener("pointermove", move);
+      enableTouchCursor(plot);
       plots.push(plot);
     }
     renderTable();
@@ -197,19 +158,5 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
     charts.style.opacity = "1";
   }
 
-  function open() {
-    root.hidden = false;
-    document.body.classList.add("sheet-open");
-    if (data) draw(); // container width is only known once visible
-    load();
-  }
-  function hide() {
-    root.hidden = true;
-    document.body.classList.remove("sheet-open");
-  }
-  close.addEventListener("click", hide);
-  window.addEventListener("resize", () => { if (!root.hidden && data) draw(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !root.hidden) hide(); });
-
-  return { open, hide };
+  return { open: frame.open, hide: frame.hide };
 }

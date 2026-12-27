@@ -21,7 +21,7 @@ export function hrrrLayer(init: Date, minute: number): string {
 }
 
 /** Observed frames ending at `latest`, oldest first. */
-export function buildObsFrames(latest: Date, spanMin = 120, stepMin = 10): Frame[] {
+export function buildObsFrames(latest: Date, spanMin = 120, stepMin = 5): Frame[] {
   const frames: Frame[] = [];
   for (let back = spanMin; back >= 0; back -= stepMin) {
     const valid = new Date(latest.getTime() - back * MIN);
@@ -30,18 +30,12 @@ export function buildObsFrames(latest: Date, spanMin = 120, stepMin = 10): Frame
   return frames;
 }
 
-/**
- * Forecast frames strictly after the latest observation.
- * Every 15 min for the first 3 h, every 30 min to 6 h, then hourly to the end of the run.
- */
+/** Forecast frames strictly after the latest observation: every 15 minutes to the end of the run. */
 export function buildFcstFrames(latestObs: Date, init: Date): Frame[] {
   const frames: Frame[] = [];
   for (let m = 0; m <= HRRR_MAX_MIN; m += HRRR_STEP_MIN) {
     const valid = new Date(init.getTime() + m * MIN);
-    const lead = (valid.getTime() - latestObs.getTime()) / MIN;
-    if (lead <= 0) continue;
-    if (lead <= 180 || (lead <= 360 && m % 30 === 0) || m % 60 === 0)
-      frames.push({ kind: "fcst", layer: hrrrLayer(init, m), valid });
+    if (valid.getTime() > latestObs.getTime()) frames.push({ kind: "fcst", layer: hrrrLayer(init, m), valid });
   }
   return frames;
 }

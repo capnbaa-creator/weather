@@ -32,13 +32,18 @@ const centralDay = new Intl.DateTimeFormat("en-CA", {
   timeZone: DISPLAY_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
 });
 
+/** True if two instants fall on the same Central calendar day. */
+export function sameCentralDay(a: Date, b: Date): boolean {
+  return centralDay.format(a) === centralDay.format(b);
+}
+
 /**
  * e.g. "3:45 PM CST" — always Central, with the zone abbreviation.
  * If `relativeTo` is given and falls on a different Central calendar day,
  * the weekday is added ("Sat 9:15 AM CST") so tomorrow is never mistaken for today.
  */
 export function formatCentral(d: Date, relativeTo?: Date): string {
-  const otherDay = relativeTo !== undefined && centralDay.format(d) !== centralDay.format(relativeTo);
+  const otherDay = relativeTo !== undefined && !sameCentralDay(d, relativeTo);
   return new Intl.DateTimeFormat("en-US", {
     timeZone: DISPLAY_ZONE, hour: "numeric", minute: "2-digit", timeZoneName: "short",
     ...(otherDay ? { weekday: "short" } : {}),

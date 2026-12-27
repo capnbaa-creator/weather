@@ -6,6 +6,7 @@ import { fetchStations, type Station } from "./data/nws";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
 import { renderConditions } from "./ui/conditions";
 import { createForecastSheet } from "./ui/forecast";
+import { createLocalSheet } from "./ui/local";
 import { createRadarPlayer } from "./map/player";
 import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
 import { buildTimeline, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
@@ -70,7 +71,7 @@ function tick() {
   }
   waited = 0;
   select(next);
-  playTimer = window.setTimeout(tick, next === frames.length - 1 ? 1800 : 450);
+  playTimer = window.setTimeout(tick, next === frames.length - 1 ? 1800 : 220);
 }
 
 playBtn.addEventListener("click", () => {
@@ -173,3 +174,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
 const forecastSheet = createForecastSheet($("forecast"), { ...HOME_POINT, name: "Memphis / Southaven" });
 $("open-forecast").addEventListener("click", () => { stop(); forecastSheet.open(); });
+
+// ---- Local forecast ----
+
+const localSheet = createLocalSheet($("local"), { ...HOME_POINT, name: "Memphis / Southaven" });
+$("open-local").addEventListener("click", () => { stop(); localSheet.open(); });

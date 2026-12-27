@@ -45,7 +45,9 @@ export function renderConditions(el: HTMLElement, station: Station | null, histo
   } else {
     rows.push(`<div class="c-row"><span class="c-key">Pressure</span><span class="c-val">not reported</span></div>`);
   }
-  if (latest.tempF !== null) rows.push(`<div class="c-row"><span class="c-key">Temp</span><span class="c-val">${Math.round(latest.tempF)}°F</span></div>`);
+  // Five-minute reports omit temperature; use the newest report that has one.
+  const temp = history.find((o) => o.tempF !== null);
+  if (temp) rows.push(`<div class="c-row"><span class="c-key">Temp</span><span class="c-val">${Math.round(temp.tempF!)}°F</span></div>`);
 
   // Airport stations normally report at least hourly; flag anything older than 90 minutes.
   el.classList.toggle("stale", failed || ageMinutes(latest.time, now) > 90);

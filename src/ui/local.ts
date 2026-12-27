@@ -1,0 +1,199 @@
+import { fetchLocalForecast, type ForecastSeries, type LocalForecast } from "../data/localForecast";
+import { nightBands, precipOnset, totalBetween, totalOver } from "../lib/forecast";
+import { formatCentral, sameCentralDay } from "../lib/time";
+import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
+import { createSheetFrame, el } from "./sheet";
+
+const RANGES = [
+  { label: "24 h · 15 min", fine: true, steps: 97 },
+  { label: "3 days", fine: false, steps: 73 },
+  { label: "7 days", fine: false, steps: 169 },
+];
+const CACHE_MS = 15 * 60_000;
+const SERIES_1 = "#338ced", SERIES_2 = "#e76624"; // validated categorical slots 1 and 2 (dark)
+const NIGHT = "rgba(0, 0, 0, 0.28)";
+
+type Column = (number | null)[];
+const fmt = (v: number | null | undefined, digits: number) => (v === null || v === undefined ? "–" : v.toFixed(digits));
+
+/** Full-screen sheet: the short-term forecast for one point at 15-minute or hourly steps. */
+export function createLocalSheet(root: HTMLElement, point: { lat: number; lon: number; name: string }) {
+  let data: LocalForecast | null = null;
+  let fetchedAt = 0;
+  let range = RANGES[0];
+  let cursorIdx = 0;
+  let plots: uPlot[] = [];
+  let shown: ForecastSeries | null = null;
+
+  const frame = createSheetFrame(root, {
+    title: "Local forecast", sub: point.name, ranges: RANGES.map((r) => r.label),
+    onRange: (i) => { range = RANGES[i]; cursorIdx = 0; draw(); },
+    onOpen: () => { if (data) draw(); load(); },
+    onResize: () => { if (data) draw(); },
+  });
+  const { status } = frame;
+  const sunLine = el("div", "l-sun");
+  const summary = el("section", "l-summary");
+  const readout = el("section", "l-readout");
+  const charts = el("div", "f-charts");
+  const foot = el("div", "f-foot");
+  const credit = el("a", undefined, "Weather data by Open-Meteo.com");
+  credit.href = "https://open-meteo.com/";
+  credit.target = "_blank";
+  credit.rel = "noopener";
+  foot.append(
+    el("div", undefined, "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data. Each precipitation bar is the amount falling in the interval ending at that time. Shaded bands are night."),
+    credit,
+  );
+  frame.content.append(sunLine, summary, readout, charts, foot);
+
+  const tile = (label: string, value: string, sub?: string) => {
+    const t = el("div", "l-tile");
+    t.append(el("div", "l-tile-label", label), el("div", "l-tile-value", value));
+    if (sub) t.append(el("div", "l-tile-sub", sub));
+    return t;
+  };
+  const inches = (v: number | null) => (v === null ? "–" : `${v.toFixed(2)} in`);
+
+  /** Headline precipitation amounts; independent of the selected range. */
+  function renderSummary() {
+    summary.replaceChildren();
+    sunLine.textContent = "";
+    if (!data) return;
+    const now = new Date();
+    const today = data.sun.find((d) => sameCentralDay(new Date(d.rise * 1000), now));
+    if (today) sunLine.textContent = `Sunrise ${formatCentral(new Date(today.rise * 1000))} · Sunset ${formatCentral(new Date(today.set * 1000))}`;
+
+    const { fine, hourly } = data;
+    const onset = precipOnset(fine.time, fine.precip) ?? precipOnset(hourly.time, hourly.precip);
+    let text: string;
+    if (onset === null) text = "No measurable precipitation in the next 7 days.";
+    else if (onset * 1000 <= now.getTime()) text = "Measurable precipitation is expected in the current interval.";
+    else text = `Measurable precipitation first expected around ${formatCentral(new Date(onset * 1000), now)}.`;
+    summary.append(el("h3", undefined, "Precipitation amounts"), el("p", "l-onset", text));
+    // The 3-day total extends the 24-hour total with hourly data, so the tiles never contradict each other.
+    const day1 = totalOver(fine.precip, 96), fineEnd = fine.time[Math.min(96, fine.time.length - 1)];
+    const later = totalBetween(hourly.time, hourly.precip, fineEnd, fine.time[0] + 72 * 3600);
+    const day3 = day1 === null && later === null ? null : Math.round(((day1 ?? 0) + (later ?? 0)) * 1000) / 1000;
+    const tiles = el("div", "l-tiles");
+    tiles.append(
+      tile("Next hour", inches(totalOver(fine.precip, 4))),
+      tile("Next 6 h", inches(totalOver(fine.precip, 24))),
+      tile("Next 24 h", inches(day1)),
+      tile("Next 3 days", inches(day3)),
+    );
+    summary.append(tiles);
+  }
+
+  /** Values at the selected time: the tooltip's content, always visible, values leading. */
+  function renderReadout() {
+    readout.replaceChildren();
+    if (!shown || !data) return;
+    const i = Math.max(0, Math.min(shown.time.length - 1, cursorIdx));
+    const t = shown.time[i];
+    const cap = el("div", "l-at", `At ${formatCentral(new Date(t * 1000), new Date())}`);
+    cap.append(el("span", "f-hint", " · drag on a chart to change"));
+    // Chance of precipitation is hourly; use the hour this time falls in.
+    const h = data.hourly.time.findIndex((ht) => ht >= t);
+    const chance = h >= 0 ? data.hourly.chance[h] : null;
+    const gust = shown.gust[i];
+    const tiles = el("div", "l-tiles");
+    tiles.append(
+      tile("Precip", inches(shown.precip[i]), chance === null ? (range.fine ? "per 15 min" : "per hour") : `${fmt(chance, 0)}% chance`),
+      tile("Temp", shown.temp[i] === null ? "–" : `${fmt(shown.temp[i], 0)}°F`),
+      tile("Wind", shown.wind[i] === null ? "–" : `${fmt(shown.wind[i], 0)} mph`, gust === null ? undefined : `gusts ${fmt(gust, 0)}`),
+      tile("Pressure", shown.pressure[i] === null ? "–" : fmt(shown.pressure[i], 2), "inHg"),
+    );
+    readout.append(cap, tiles);
+  }
+
+  function draw() {
+    plots.forEach((p) => p.destroy());
+    plots = [];
+    charts.replaceChildren();
+    renderSummary();
+    if (!data) { shown = null; renderReadout(); return; }
+
+    const src = range.fine ? data.fine : data.hourly;
+    const n = Math.min(range.steps, src.time.length);
+    const cut = (c: Column) => c.slice(0, n);
+    shown = { time: src.time.slice(0, n), temp: cut(src.temp), precip: cut(src.precip), wind: cut(src.wind), gust: cut(src.gust), pressure: cut(src.pressure), chance: cut(src.chance) };
+    cursorIdx = Math.min(cursorIdx, n - 1);
+    const time = shown.time;
+    const bands = nightBands(data.sun, time[0], time[n - 1]);
+    const width = Math.max(280, charts.clientWidth);
+
+    const shadeNight = (u: uPlot) => {
+      const { ctx, bbox } = u;
+      ctx.save();
+      ctx.fillStyle = NIGHT;
+      for (const [a, b] of bands) {
+        const x0 = u.valToPos(a, "x", true), x1 = u.valToPos(b, "x", true);
+        ctx.fillRect(x0, bbox.top, x1 - x0, bbox.height);
+      }
+      ctx.restore();
+    };
+
+    const add = (title: string, legend: { label: string; color: string }[] | null, digits: number,
+                 yRange: (min: number, max: number) => [number, number], series: uPlot.Series[], cols: Column[]) => {
+      const box = el("section", "f-chart");
+      const h = el("h3", undefined, title);
+      if (legend) {
+        const lg = el("span", "l-legend");
+        for (const item of legend) {
+          const key = el("span", "f-key");
+          key.style.background = item.color;
+          lg.append(key, el("span", undefined, item.label));
+        }
+        h.append(lg);
+      }
+      box.append(h);
+      charts.append(box);
+      const plot = new uPlot({
+        ...baseOptions(width, 150, "local"),
+        scales: { x: { time: true }, y: { range: (_u, min, max) => (min === null || max === null ? [0, 1] : yRange(min, max)) } },
+        axes: [{ ...axisStyle, space: 60 }, { ...axisStyle, size: 46, values: (_u, vals) => vals.map((v) => v.toFixed(digits)) }],
+        series: [{}, ...series],
+        hooks: {
+          drawClear: [shadeNight],
+          setCursor: [(u) => { const i = u.cursor.idx; if (typeof i === "number" && i !== cursorIdx) { cursorIdx = i; renderReadout(); } }],
+        },
+      }, [time, ...cols] as uPlot.AlignedData, box);
+      enableTouchCursor(plot);
+      plots.push(plot);
+    };
+    const line = (label: string, color: string): uPlot.Series => ({ label, stroke: color, width: 2, points: { show: false }, spanGaps: false });
+
+    // Bars end at their timestamp: each covers the interval the amount fell in.
+    const bars = uPlot.paths.bars!({ size: [0.8, 24], align: -1, radius: 0.25 });
+    add(`Precipitation (in per ${range.fine ? "15 min" : "hour"})`, null, 2, (_min, max) => [0, Math.max(0.05, max * 1.15)],
+      [{ label: "Precipitation", fill: SERIES_1, stroke: SERIES_1, width: 0, paths: bars, points: { show: false } }], [shown.precip]);
+    add("Temperature (°F)", null, 0, (min, max) => [Math.floor(min - 2), Math.ceil(max + 2)], [line("Temperature", SERIES_1)], [shown.temp]);
+    add("Wind (mph)", [{ label: "Sustained", color: SERIES_1 }, { label: "Gusts", color: SERIES_2 }], 0,
+      (_min, max) => [0, Math.max(10, max * 1.1)], [line("Sustained", SERIES_1), line("Gusts", SERIES_2)], [shown.wind, shown.gust]);
+    add("Sea-level pressure (inHg)", null, 2, (min, max) => { const pad = Math.max((max - min) * 0.1, 0.02); return [min - pad, max + pad]; },
+      [line("Pressure", SERIES_1)], [shown.pressure]);
+    renderReadout();
+  }
+
+  async function load() {
+    if (data && Date.now() - fetchedAt < CACHE_MS) return;
+    status.textContent = data ? "Updating…" : "Loading forecast…";
+    status.classList.remove("error");
+    charts.style.opacity = data ? "0.5" : "1"; // hold the previous render while refetching
+    try {
+      data = await fetchLocalForecast(point.lat, point.lon);
+      fetchedAt = Date.now();
+      status.textContent = `Updated ${formatCentral(new Date(fetchedAt))}`;
+      cursorIdx = 0;
+      draw();
+    } catch (e) {
+      status.textContent = `Forecast unavailable${e instanceof Error && e.message ? `: ${e.message}` : ""}` +
+        (data ? ` · showing data from ${formatCentral(new Date(fetchedAt))}` : "");
+      status.classList.add("error");
+    }
+    charts.style.opacity = "1";
+  }
+
+  return { open: frame.open, hide: frame.hide };
+}

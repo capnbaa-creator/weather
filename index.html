@@ -9,8 +9,12 @@
   <body>
     <div id="map"></div>
     <div id="conditions" role="status"></div>
-    <button id="open-forecast" type="button">Models</button>
-    <div id="forecast" hidden></div>
+    <div id="sheet-buttons">
+      <button id="open-local" type="button">Forecast</button>
+      <button id="open-forecast" type="button">Models</button>
+    </div>
+    <div id="local" class="sheet" hidden></div>
+    <div id="forecast" class="sheet" hidden></div>
     <div id="panel">
       <div id="status" role="status">
         <span id="badge">RADAR</span>
