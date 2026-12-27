@@ -1,6 +1,9 @@
 import "leaflet/dist/leaflet.css";
 import "./style.css";
-import { createMap, HOME_POINT } from "./map/map";
+import { createMap, HOME_POINT, HOME_STATES } from "./map/map";
+import { createAlertLayer } from "./map/alerts";
+import { fetchAreaAlerts, fetchPointAlerts } from "./data/alerts";
+import { createAlertsUi, type AlertState } from "./ui/alerts";
 import { createWindLayer } from "./map/wind";
 import { fetchStations, type Station } from "./data/nws";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
@@ -179,3 +182,26 @@ $("open-forecast").addEventListener("click", () => { stop(); forecastSheet.open(
 
 const localSheet = createLocalSheet($("local"), { ...HOME_POINT, name: "Memphis / Southaven" });
 $("open-local").addEventListener("click", () => { stop(); localSheet.open(); });
+
+// ---- Alerts ----
+
+const alertsUi = createAlertsUi($<HTMLButtonElement>("alert-banner"), $<HTMLButtonElement>("open-alerts"), $("alerts"),
+  "Tennessee, Mississippi, Arkansas", "Memphis / Southaven");
+const alertLayer = createAlertLayer(map, (id) => { stop(); alertsUi.open(id); });
+let alertState: AlertState = { here: [], region: [], failed: false, updated: null };
+
+async function refreshAlerts() {
+  try {
+    const [here, region] = await Promise.all([fetchPointAlerts(HOME_POINT.lat, HOME_POINT.lon), fetchAreaAlerts(HOME_STATES)]);
+    alertState = { here, region, failed: false, updated: new Date() };
+  } catch {
+    // Keep showing the last known alerts, but mark them as unconfirmed.
+    alertState = { ...alertState, failed: true };
+  }
+  alertsUi.update(alertState);
+  alertLayer.update(alertState.region);
+}
+
+refreshAlerts();
+setInterval(refreshAlerts, 2 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAlerts(); });

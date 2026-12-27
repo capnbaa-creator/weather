@@ -1,0 +1,230 @@
+{
+ "updated": "2026-12-27T01:52:39+00:00",
+ "features": [
+  {
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -93.63,
+       32.93
+      ],
+      [
+       -93.62,
+       32.96
+      ],
+      [
+       -93.62,
+       33.05
+      ],
+      [
+       -93.6,
+       33.09
+      ],
+      [
+       -93.42,
+       33.14
+      ],
+      [
+       -93.38,
+       32.97
+      ],
+      [
+       -93.48,
+       32.83
+      ],
+      [
+       -93.59,
+       32.82
+      ],
+      [
+       -93.58,
+       32.86
+      ],
+      [
+       -93.59,
+       32.88
+      ],
+      [
+       -93.62,
+       32.91
+      ],
+      [
+       -93.63,
+       32.93
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.4f1d4846df2b95362f23acbe9395efbbbfb1b2be.001.1",
+    "event": "Severe Thunderstorm Warning",
+    "severity": "Severe",
+    "urgency": "Immediate",
+    "certainty": "Observed",
+    "status": "Actual",
+    "messageType": "Update",
+    "sent": "2026-12-26T19:42:00-06:00",
+    "effective": "2026-12-26T19:42:00-06:00",
+    "onset": "2026-12-26T19:42:00-06:00",
+    "expires": "2026-12-26T20:00:00-06:00",
+    "ends": "2026-12-26T20:00:00-06:00",
+    "headline": "Severe Thunderstorm Warning issued December 26 at 7:42PM CST until December 26 at 8:00PM CST by NWS Shreveport LA",
+    "areaDesc": "Columbia, AR; Lafayette, AR; Bossier, LA; Webster, LA",
+    "senderName": "NWS Shreveport LA",
+    "description": "At 742 PM CST, severe thunderstorms were located along a line from\nover Taylor to over Sarepta, or along a line from near Springhill to\n8 miles south of Springhill, moving east at 40 mph.\n\nHAZARD...60 mph wind gusts and small hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\nLocations impacted include...\nSpringhill, Cullen, Sarepta, Taylor, Welcome and State Line.",
+    "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nTornadoes can develop quickly from severe thunderstorms. Seek shelter\nimmediately in an interior room on the lowest floor of a well-built\nstructure.",
+    "parameters": {
+     "NWSheadline": [
+      "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 8 PM CST FOR SOUTHWESTERN COLUMBIA AND SOUTHEASTERN LAFAYETTE COUNTIES AND NORTHEASTERN BOSSIER AND NORTHWESTERN WEBSTER PARISHES"
+     ],
+     "eventMotionDescription": [
+      "2026-12-27T01:31:00-00:00...storm...258DEG...35KT...33.05,-93.59 32.96,-93.57 32.87,-93.61"
+     ],
+     "maxWindGust": [
+      "60 MPH"
+     ],
+     "tornadoDetection": [
+      "POSSIBLE"
+     ]
+    }
+   }
+  },
+  {
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.508d31d7bb36dea95b46aa7b1dfea7a3317b1794.001.1",
+    "event": "Special Weather Statement",
+    "severity": "Moderate",
+    "urgency": "Expected",
+    "certainty": "Observed",
+    "status": "Actual",
+    "messageType": "Alert",
+    "sent": "2026-12-26T14:01:00-05:00",
+    "effective": "2026-12-26T14:01:00-05:00",
+    "onset": "2026-12-26T14:01:00-05:00",
+    "expires": "2026-12-27T10:00:00-05:00",
+    "ends": null,
+    "headline": "Special Weather Statement issued December 26 at 2:01PM EST by NWS Morristown TN",
+    "areaDesc": "Claiborne; Hancock; Hawkins; Sullivan; Union; Grainger; Hamblen; Northwest Cocke; Northwest Greene; Washington; Northwest Carter; Loudon; Knox; Jefferson; NW Blount; North Sevier; Meigs; McMinn; Northwest Monroe; Bradley; West Polk; Lee; Wise; Scott; Russell; Washington",
+    "senderName": "NWS Morristown TN",
+    "description": "A storm system will move into the region Sunday morning and\ncontinue into the evening producing a wintry mix of snow, rain,\nand possibly sleet. Snow accumulations of 1/2 inch or less is\npossible at times especially across grassy and elevated surfaces\nand ridge tops. Locally heavier snow accumulations up to 1 inch\nare possible across the higher elevations of southwest Virginia.\n\nThe mixed precipitation will end Sunday evening with temperatures\ndropping at or below freezing. Drier conditions return for\nMonday.",
+    "instruction": null,
+    "parameters": {
+     "NWSheadline": [
+      "Wintry Mix of Snow, Rain, and Possibly Sleet Sunday and Sunday Evening"
+     ]
+    }
+   }
+  },
+  {
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.e15a8a448fe8dd8370bdf59c95a96e3b43f45c03.001.1",
+    "event": "Winter Weather Advisory",
+    "severity": "Moderate",
+    "urgency": "Expected",
+    "certainty": "Likely",
+    "status": "Actual",
+    "messageType": "Alert",
+    "sent": "2026-12-26T11:47:00-06:00",
+    "effective": "2026-12-26T11:47:00-06:00",
+    "onset": "2026-12-27T05:00:00-06:00",
+    "expires": "2026-12-27T00:15:00-06:00",
+    "ends": "2026-12-27T11:00:00-06:00",
+    "headline": "Winter Weather Advisory issued December 26 at 11:47AM CST until December 27 at 11:00AM CST by NWS Nashville TN",
+    "areaDesc": "Pickett; Putnam; Overton; Fentress; White; Cumberland; Warren; Grundy; Van Buren",
+    "senderName": "NWS Nashville TN",
+    "description": "* WHAT...Total snow accumulations of one-half inch to one inch.\n\n* WHERE...Portions of the Cumberland Plateau in Middle Tennessee.\n\n* WHEN...From 5 AM to 11 AM CST Sunday.\n\n* IMPACTS...Plan on slippery road conditions.",
+    "instruction": "Slow down and use caution while traveling. The latest road conditions\nfor the state you are calling from can be obtained by calling 5 1 1.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER WEATHER ADVISORY IN EFFECT FROM 5 AM TO 11 AM CST SUNDAY"
+     ]
+    }
+   }
+  },
+  {
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.71759a88d3f09d9294aa926b3a43ecddcdbd0967.001.1",
+    "event": "Winter Weather Advisory",
+    "severity": "Moderate",
+    "urgency": "Expected",
+    "certainty": "Likely",
+    "status": "Actual",
+    "messageType": "Alert",
+    "sent": "2026-12-26T12:40:00-05:00",
+    "effective": "2026-12-26T12:40:00-05:00",
+    "onset": "2026-12-27T06:00:00-05:00",
+    "expires": "2026-12-27T04:30:00-05:00",
+    "ends": "2026-12-27T12:00:00-05:00",
+    "headline": "Winter Weather Advisory issued December 26 at 12:40PM EST until December 27 at 12:00PM EST by NWS Morristown TN",
+    "areaDesc": "Scott; Campbell; Morgan; Anderson; Roane; Sequatchie; Bledsoe; Rhea; Marion; Hamilton",
+    "senderName": "NWS Morristown TN",
+    "description": "* WHAT...Wet snow expected across the Cumberland Plateau. Snow\naccumulations of 1/2 to 1 1/2 inches.\n\n* WHERE...Much of the Cumberland Plateau\n\n* WHEN...From 6 AM EST /5 AM CST/ to noon EST /11 AM CST/ Sunday.\n\n* IMPACTS...Plan on slippery road conditions",
+    "instruction": "Slow down and use caution while traveling. The latest road conditions\nfor the state you are calling from can be obtained by calling 5 1 1.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER WEATHER ADVISORY IN EFFECT FROM 6 AM EST /5 AM CST/ TO NOON EST /11 AM CST/ SUNDAY CUMBERLAND PLATEAU"
+     ]
+    }
+   }
+  },
+  {
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.71759a88d3f09d9294aa926b3a43ecddcdbd0967.002.1",
+    "event": "Winter Weather Advisory",
+    "severity": "Moderate",
+    "urgency": "Expected",
+    "certainty": "Likely",
+    "status": "Actual",
+    "messageType": "Alert",
+    "sent": "2026-12-26T12:40:00-05:00",
+    "effective": "2026-12-26T12:40:00-05:00",
+    "onset": "2026-12-27T07:00:00-05:00",
+    "expires": "2026-12-27T04:30:00-05:00",
+    "ends": "2026-12-27T13:00:00-05:00",
+    "headline": "Winter Weather Advisory issued December 26 at 12:40PM EST until December 27 at 1:00PM EST by NWS Morristown TN",
+    "areaDesc": "Cherokee; Clay; Southeast Monroe; East Polk",
+    "senderName": "NWS Morristown TN",
+    "description": "* WHAT...Wet snow expected. Total snow accumulations of 1/2 to 1 1/2\ninches.  Locally heavier amounts across the higher elevations.\n\n* WHERE...In North Carolina, Cherokee and Clay Counties. In\nTennessee, East Polk and Southeast Monroe Counties.\n\n* WHEN...From 7 AM to 1 PM EST Sunday.\n\n* IMPACTS...Plan on slippery road conditions.",
+    "instruction": "Slow down and use caution while traveling. The latest road conditions\nfor the state you are calling from can be obtained by calling 5 1 1.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER WEATHER ADVISORY IN EFFECT FROM 7 AM TO 1 PM EST SUNDAY"
+     ]
+    }
+   }
+  },
+  {
+   "geometry": null,
+   "properties": {
+    "id": "urn:oid:2.49.0.1.840.0.71759a88d3f09d9294aa926b3a43ecddcdbd0967.003.1",
+    "event": "Winter Weather Advisory",
+    "severity": "Moderate",
+    "urgency": "Expected",
+    "certainty": "Likely",
+    "status": "Actual",
+    "messageType": "Alert",
+    "sent": "2026-12-26T12:40:00-05:00",
+    "effective": "2026-12-26T12:40:00-05:00",
+    "onset": "2026-12-27T07:00:00-05:00",
+    "expires": "2026-12-27T04:30:00-05:00",
+    "ends": "2026-12-28T01:00:00-05:00",
+    "headline": "Winter Weather Advisory issued December 26 at 12:40PM EST until December 28 at 1:00AM EST by NWS Morristown TN",
+    "areaDesc": "Johnson; Cocke Smoky Mountains; Southeast Greene; Unicoi; Southeast Carter; Blount Smoky Mountains; Sevier Smoky Mountains",
+    "senderName": "NWS Morristown TN",
+    "description": "* WHAT...Snow expected. Total snow accumulations of 1 to 3 inches.\nLocally heavier amounts possible across the higher elevations.\n\n* WHERE...For much of the far east Tennessee Mountains.\n\n* WHEN...From 7 AM Sunday to 1 AM EST Monday.\n\n* IMPACTS...Plan on slippery and ice covered road conditions.",
+    "instruction": "Slow down and use caution while traveling. The latest road conditions\nfor the state you are calling from can be obtained by calling 5 1 1.\n\nBe prepared for slippery roads. Slow down and use caution while\ndriving. If you are going outside, watch your first few steps taken\non stairs, sidewalks, and driveways. These surfaces could be icy and\nslippery, increasing your risk of a fall and injury.",
+    "parameters": {
+     "NWSheadline": [
+      "WINTER WEATHER ADVISORY IN EFFECT FROM 7 AM SUNDAY TO 1 AM EST MONDAY"
+     ]
+    }
+   }
+  }
+ ]
+}

@@ -35,6 +35,7 @@ export function createSheetFrame(root: HTMLElement, opts: {
   });
   const setRange = (index: number) => buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(i === index)));
   setRange(0);
+  filters.hidden = !buttons.length;
 
   const status = el("div", "f-status");
   const content = el("div", "f-content");
