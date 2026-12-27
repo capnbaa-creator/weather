@@ -2,6 +2,9 @@ import "leaflet/dist/leaflet.css";
 import "./style.css";
 import { createMap, HOME_POINT, HOME_STATES } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
+import { createFrontLayer } from "./map/fronts";
+import { fetchFrontCharts, nearestChart, type FrontChart } from "./data/fronts";
+import { createLayerMenu } from "./ui/layers";
 import { fetchAreaAlerts, fetchPointAlerts } from "./data/alerts";
 import { createAlertsUi, type AlertState } from "./ui/alerts";
 import { createWindLayer } from "./map/wind";
@@ -55,6 +58,7 @@ function select(i: number) {
   scrub.value = String(index);
   player.show(frames, index);
   render();
+  syncFronts();
 }
 
 function stop() {
@@ -205,3 +209,59 @@ async function refreshAlerts() {
 refreshAlerts();
 setInterval(refreshAlerts, 2 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAlerts(); });
+
+// ---- Fronts ----
+// WPC issues an analysis every 3 hours and forecasts at fixed lead times. The chart nearest
+// the selected timeline frame is shown as issued; positions are never interpolated between charts.
+
+const frontLayer = createFrontLayer(map);
+const frontsLabel = $("status-fronts");
+let frontCharts: FrontChart[] = [];
+let frontsFailed = false;
+let frontsOn = false;
+
+function syncFronts() {
+  frontsLabel.hidden = !frontsOn;
+  if (!frontsOn) return;
+  const chart = frames.length ? nearestChart(frontCharts, frames[index].valid) : null;
+  frontLayer.setChart(chart);
+  frontsLabel.classList.toggle("error", !chart);
+  frontsLabel.textContent = chart
+    ? `Fronts: WPC ${chart.forecast ? "forecast for" : "analysis at"} ${formatCentral(chart.valid, new Date())}`
+    : frontsFailed ? "Fronts unavailable" : "Loading fronts…";
+}
+
+async function refreshFronts() {
+  if (!frontsOn) return;
+  try {
+    frontCharts = await fetchFrontCharts();
+    frontsFailed = false;
+  } catch {
+    frontsFailed = true; // keep any charts already loaded
+  }
+  syncFronts();
+}
+setInterval(refreshFronts, 15 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshFronts(); });
+
+// ---- Layer menu ----
+
+function applyLayer(id: string, on: boolean) {
+  if (id === "radar") player.setEnabled(on);
+  else if (id === "wind") windLayer.setVisible(on);
+  else if (id === "warnings") alertLayer.setVisible(on);
+  else if (id === "fronts") {
+    frontsOn = on;
+    frontLayer.setVisible(on);
+    syncFronts();
+    if (on && !frontCharts.length) refreshFronts();
+  }
+}
+const LAYERS = [
+  { id: "radar", label: "Radar", note: "observed and future", on: true },
+  { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },
+  { id: "wind", label: "Wind", note: "station arrows", on: true },
+  { id: "warnings", label: "Warnings", note: "outlines", on: true },
+];
+const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer);
+for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));

@@ -11,6 +11,8 @@
     <div id="conditions" role="status"></div>
     <button id="alert-banner" type="button" hidden></button>
     <div id="sheet-buttons">
+      <button id="open-layers" type="button" aria-haspopup="true">Layers</button>
+      <div id="layers" hidden></div>
       <button id="open-alerts" type="button">Alerts</button>
       <button id="open-local" type="button">Forecast</button>
       <button id="open-forecast" type="button">Models</button>
@@ -23,6 +25,7 @@
         <span id="badge">RADAR</span>
         <span id="status-main">Loading…</span>
         <span id="status-sub"></span>
+        <span id="status-fronts" hidden></span>
       </div>
       <div id="controls">
         <button id="play" type="button" aria-label="Play">▶</button>

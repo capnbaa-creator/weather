@@ -16,5 +16,5 @@ export function createAlertLayer(map: L.Map, onSelect: (id: string) => void) {
         .addTo(group);
     }
   }
-  return { update };
+  return { update, setVisible: (on: boolean) => { if (on) group.addTo(map); else group.remove(); } };
 }

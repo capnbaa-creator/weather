@@ -25,7 +25,12 @@ export function createRadarPlayer(map: L.Map) {
     return layer;
   }
 
+  let enabled = true;
+  let last: { frames: Frame[]; index: number } | null = null;
+
   function show(frames: Frame[], index: number) {
+    last = { frames, index };
+    if (!enabled || !frames.length) return;
     const n = frames.length;
     const want = new Set([index - 1, index, index + 1, index + 2].map((k) => frames[((k % n) + n) % n].layer));
     for (const [name, layer] of layers) {
@@ -47,9 +52,19 @@ export function createRadarPlayer(map: L.Map) {
 
   /** True once a frame's tiles have finished loading (used to pace playback). */
   function ready(frame: Frame): boolean {
+    if (!enabled) return true;
     const layer = layers.get(frame.layer);
     return !!layer && !layer.isLoading();
   }
 
-  return { show, ready };
+  /** Turn the radar layer on or off. While off, nothing is loaded. */
+  function setEnabled(on: boolean) {
+    enabled = on;
+    if (on) { if (last) show(last.frames, last.index); return; }
+    for (const layer of layers.values()) layer.remove();
+    layers.clear();
+    visible = pending = null;
+  }
+
+  return { show, ready, setEnabled };
 }
