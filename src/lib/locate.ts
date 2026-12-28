@@ -11,10 +11,34 @@ export function nextAction(on: boolean, hasFix: boolean, centred: boolean): Loca
   return hasFix && !centred ? "recenter" : "stop";
 }
 
-/** Plain-language explanation for a geolocation failure (codes from the browser's GeolocationPositionError). */
-export function locateErrorText(code: number): string {
-  if (code === 1) return "Location permission is off. Allow location for this site in your browser settings, then tap again.";
+export type PermissionHint = "granted" | "denied" | "prompt" | "unknown";
+
+/**
+ * Plain-language explanation for a geolocation failure (codes from the browser's GeolocationPositionError).
+ * `permission` is what the browser reports for this site; `ios` selects iPhone/iPad wording.
+ */
+export function locateErrorText(code: number, permission: PermissionHint = "unknown", ios = false): string {
+  if (code === 1) {
+    const iosDevice = "Open Settings > Privacy & Security > Location Services, check it is on, then set Safari Websites (or your browser) to While Using the App.";
+    // The site itself is allowed, yet the request was refused: the block is at the device level.
+    if (permission === "granted")
+      return ios
+        ? `This site is allowed, but iPhone settings are blocking location for the browser. ${iosDevice} Then tap again.`
+        : "This site is allowed, but the device is blocking location for the browser. Turn on location for your browser in the device's settings, then tap again.";
+    if (ios)
+      return `Location was refused. Check two places. 1: ${iosDevice} 2: In Safari, tap the page menu beside the address, then Website Settings, and set Location to Allow. Then tap again.`;
+    return "Location permission is off. Allow location for this site in your browser settings, then tap again.";
+  }
   if (code === 2) return "Your location could not be determined right now.";
   if (code === 3) return "Finding your location timed out. Tap to try again.";
   return "Location is not available.";
+}
+
+/**
+ * Vertical position (px from the top) of the centre of the map area not covered by controls.
+ * Falls back to the true centre if the insets leave too little room.
+ */
+export function visibleCentreY(height: number, topInset: number, bottomInset: number): number {
+  const visible = height - topInset - bottomInset;
+  return visible < 120 ? height / 2 : topInset + visible / 2;
 }

@@ -1,4 +1,5 @@
 import L from "leaflet";
+import { visibleCentreY } from "../lib/locate";
 
 // Default view: Memphis / Southaven (TN-MS-AR tri-state). Zoom 4 shows the continental US.
 const HOME: L.LatLngTuple = [35.07, -90.03];
@@ -27,4 +28,26 @@ export function createMap(el: HTMLElement): L.Map {
   }).addTo(map);
 
   return map;
+}
+
+/** Pixels of the map covered by the alert banner (top) and the forecast strip and timeline (bottom). */
+export function coveredInsets(): { top: number; bottom: number } {
+  const banner = document.getElementById("alert-banner"), bottom = document.getElementById("bottom");
+  return {
+    top: banner && !banner.hidden ? banner.offsetHeight : 0,
+    bottom: bottom ? window.innerHeight - bottom.getBoundingClientRect().top : 0,
+  };
+}
+
+/** Where a point of interest should sit: the centre of the uncovered map area. */
+export function focusPoint(map: L.Map): L.Point {
+  const size = map.getSize(), inset = coveredInsets();
+  return L.point(size.x / 2, visibleCentreY(size.y, inset.top, inset.bottom));
+}
+
+/** Move the map so `target` sits at the focus point rather than the physical centre of the screen. */
+export function focusOn(map: L.Map, target: L.LatLngExpression, zoom = map.getZoom(), animate = true) {
+  const size = map.getSize();
+  const shifted = map.project(target, zoom).add([0, size.y / 2 - focusPoint(map).y]);
+  map.setView(map.unproject(shifted, zoom), zoom, { animate });
 }

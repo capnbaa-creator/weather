@@ -1,5 +1,6 @@
 import L from "leaflet";
-import { locateErrorText, nextAction } from "../lib/locate";
+import { locateErrorText, nextAction, type PermissionHint } from "../lib/locate";
+import { focusOn, focusPoint } from "./map";
 
 const KEY = "weather.locate.v1";
 
@@ -18,7 +19,16 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
   const accuracy = L.circle([0, 0], { radius: 0, color: "#4da3ff", weight: 1, fillColor: "#4da3ff", fillOpacity: 0.12, interactive: false });
 
   const remember = (on: boolean) => { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch { /* not persisted */ } };
-  const centred = () => !!fix && map.latLngToContainerPoint(fix).distanceTo(map.latLngToContainerPoint(map.getCenter())) < 40;
+  const centred = () => !!fix && map.latLngToContainerPoint(fix).distanceTo(focusPoint(map)) < 40;
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  /** What the browser says about this site's permission; "unknown" where it cannot be asked. */
+  async function permissionHint(): Promise<PermissionHint> {
+    try {
+      const status = await navigator.permissions.query({ name: "geolocation" });
+      return status.state;
+    } catch { return "unknown"; }
+  }
 
   function render() {
     const on = watchId !== null;
@@ -46,13 +56,15 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
         pin.setLatLng(fix).addTo(map);
         // Only draw the uncertainty when it is large enough to matter at map scale.
         if (pos.coords.accuracy > 50) accuracy.setLatLng(fix).setRadius(pos.coords.accuracy).addTo(map); else accuracy.remove();
-        if (centreOnFirstFix) { centreOnFirstFix = false; map.setView(fix, Math.max(map.getZoom(), 10)); }
+        if (centreOnFirstFix) { centreOnFirstFix = false; focusOn(map, fix, Math.max(map.getZoom(), 10)); }
         render();
       },
       (err) => {
-        say(locateErrorText(err.code));
         // A denied permission will not fix itself; a timeout or outage may, so keep watching for those.
         if (err.code === 1) { stop(); remember(false); }
+        // Include the browser's own wording: it helps tell a site-level refusal from a device-level one.
+        const detail = err.message ? ` (Browser: ${err.message})` : "";
+        void permissionHint().then((hint) => say(locateErrorText(err.code, hint, isIos) + detail));
       },
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
     );
@@ -62,7 +74,7 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
   button.addEventListener("click", () => {
     const action = nextAction(watchId !== null, !!fix, centred());
     if (action === "start") { start(true); remember(true); }
-    else if (action === "recenter") map.setView(fix!, Math.max(map.getZoom(), 10));
+    else if (action === "recenter") focusOn(map, fix!, Math.max(map.getZoom(), 10));
     else { stop(); remember(false); }
   });
 

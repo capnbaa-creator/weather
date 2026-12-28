@@ -1,6 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import "./style.css";
-import { createMap, HOME_POINT, HOME_STATES } from "./map/map";
+import { createMap, focusOn, HOME_POINT, HOME_STATES } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
 import { createLocator } from "./map/locate";
@@ -296,8 +296,12 @@ setInterval(refreshOutlook, 10 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshOutlook(); });
 
 // Keep the map credits clear of whatever is stacked at the bottom of the screen.
+let homeFramed = false;
+map.once("movestart", () => { homeFramed = true; }); // any movement after this is the user's (or the locator's)
 new ResizeObserver(([entry]) => {
   document.body.style.setProperty("--bottom", `${Math.ceil(entry.contentRect.height)}px`);
+  // On opening, put the home point in the middle of the uncovered map, not behind the forecast strip.
+  if (!homeFramed) { focusOn(map, [HOME_POINT.lat, HOME_POINT.lon], map.getZoom(), false); homeFramed = true; }
 }).observe($("bottom"));
 
 // ---- My location ----
@@ -308,6 +312,7 @@ function say(text: string) {
   toast.textContent = text;
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => { toast.hidden = true; }, 8000);
+  toastTimer = window.setTimeout(() => { toast.hidden = true; }, 20_000);
 }
+toast.addEventListener("click", () => { toast.hidden = true; });
 createLocator(map, $<HTMLButtonElement>("locate"), say);
