@@ -9,7 +9,7 @@ export const HOME_POINT = { lat: HOME[0], lon: HOME[1] };
 export const HOME_STATES = ["TN", "MS", "AR"];
 
 export function createMap(el: HTMLElement): L.Map {
-  const map = L.map(el, { center: HOME, zoom: 7, minZoom: 4, maxZoom: 12, zoomControl: false });
+  const map = L.map(el, { center: HOME, zoom: 7, minZoom: 4, maxZoom: 14, zoomControl: false });
   L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPosition("bottomleft").setPrefix(false);
 
@@ -27,7 +27,19 @@ export function createMap(el: HTMLElement): L.Map {
     maxNativeZoom: 16, pane: "labels",
   }).addTo(map);
 
+  // Streets sit above the radar so they stay visible through precipitation, below the place names.
+  map.createPane("roads").style.zIndex = "440";
+  map.getPane("roads")!.style.pointerEvents = "none";
+
   return map;
+}
+
+/** Esri's keyless roads overlay: highways when zoomed out, major streets with names when zoomed in. */
+export function createStreetsLayer(map: L.Map) {
+  const layer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", {
+    pane: "roads", opacity: 0.6, maxNativeZoom: 16,
+  });
+  return { setVisible: (on: boolean) => { if (on) layer.addTo(map); else layer.remove(); } };
 }
 
 /** Pixels of the map covered by the alert banner (top) and the forecast strip and timeline (bottom). */

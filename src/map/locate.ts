@@ -6,6 +6,7 @@ const KEY = "weather.locate.v1";
 
 /**
  * A conspicuous pin at the phone's position, with an accuracy circle.
+ * Centring never changes the zoom level.
  * The position is used only to draw on this device; it is not sent anywhere.
  */
 export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text: string) => void) {
@@ -56,7 +57,7 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
         pin.setLatLng(fix).addTo(map);
         // Only draw the uncertainty when it is large enough to matter at map scale.
         if (pos.coords.accuracy > 50) accuracy.setLatLng(fix).setRadius(pos.coords.accuracy).addTo(map); else accuracy.remove();
-        if (centreOnFirstFix) { centreOnFirstFix = false; focusOn(map, fix, Math.max(map.getZoom(), 10)); }
+        if (centreOnFirstFix) { centreOnFirstFix = false; focusOn(map, fix); }
         render();
       },
       (err) => {
@@ -74,7 +75,7 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
   button.addEventListener("click", () => {
     const action = nextAction(watchId !== null, !!fix, centred());
     if (action === "start") { start(true); remember(true); }
-    else if (action === "recenter") focusOn(map, fix!, Math.max(map.getZoom(), 10));
+    else if (action === "recenter") focusOn(map, fix!);
     else { stop(); remember(false); }
   });
 

@@ -1,6 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import "./style.css";
-import { createMap, focusOn, HOME_POINT, HOME_STATES } from "./map/map";
+import { createMap, createStreetsLayer, focusOn, HOME_POINT, HOME_STATES } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
 import { createLocator } from "./map/locate";
@@ -249,8 +249,11 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
 // ---- Layer menu ----
 
+const streetsLayer = createStreetsLayer(map);
+
 function applyLayer(id: string, on: boolean) {
   if (id === "radar") player.setEnabled(on);
+  else if (id === "streets") streetsLayer.setVisible(on);
   else if (id === "wind") windLayer.setVisible(on);
   else if (id === "warnings") alertLayer.setVisible(on);
   else if (id === "fronts") {
@@ -262,6 +265,7 @@ function applyLayer(id: string, on: boolean) {
 }
 const LAYERS = [
   { id: "radar", label: "Radar", note: "observed and future", on: true },
+  { id: "streets", label: "Streets", note: "highways and major roads", on: true },
   { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },
   { id: "wind", label: "Wind", note: "station arrows", on: true },
   { id: "warnings", label: "Warnings", note: "outlines", on: true },
