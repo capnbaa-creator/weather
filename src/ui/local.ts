@@ -1,5 +1,5 @@
 import { fetchLocalForecast, type ForecastSeries, type LocalForecast } from "../data/localForecast";
-import { nightBands, precipOnset, totalBetween, totalOver } from "../lib/forecast";
+import { nightBands, precipOnset, splitBySnow, totalBetween, totalOver } from "../lib/forecast";
 import { displayZone, formatTime, sameLocalDay } from "../lib/time";
 import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
 import { createSheetFrame, el } from "./sheet";
@@ -10,7 +10,7 @@ const RANGES = [
   { label: "7 days", fine: false, steps: 169 },
 ];
 const CACHE_MS = 15 * 60_000;
-const SERIES_1 = "#338ced", SERIES_2 = "#e76624"; // validated categorical slots 1 and 2 (dark)
+const SERIES_1 = "#338ced", SERIES_2 = "#e76624", SERIES_3 = "#00a888"; // validated categorical slots 1-3 (dark)
 const NIGHT = "rgba(0, 0, 0, 0.28)";
 
 type Column = (number | null)[];
@@ -43,7 +43,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
   credit.target = "_blank";
   credit.rel = "noopener";
   foot.append(
-    el("div", undefined, "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data. Each precipitation bar is the amount falling in the interval ending at that time. Shaded bands are night."),
+    el("div", undefined, "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data. Each precipitation bar is the amount falling in the interval ending at that time, as liquid; bars are marked as snow when any snowfall is forecast in that interval. Shaded bands are night."),
     credit,
   );
   frame.content.append(sunLine, summary, readout, charts, foot);
@@ -72,6 +72,10 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     else if (onset * 1000 <= now.getTime()) text = "Measurable precipitation is expected in the current interval.";
     else text = `Measurable precipitation first expected around ${formatTime(new Date(onset * 1000), now)}.`;
     summary.append(el("h3", undefined, "Precipitation amounts"), el("p", "l-onset", text));
+    // Snow depth is a different measure from the liquid totals in the tiles, so it gets its own line.
+    const snow24 = totalOver(fine.snow, 96), snow72 = totalOver(hourly.snow, 72);
+    if ((snow24 ?? 0) >= 0.1 || (snow72 ?? 0) >= 0.1)
+      summary.append(el("p", "l-snow", `Snowfall: ${(snow24 ?? 0).toFixed(1)} in over the next 24 hours, ${Math.max(snow72 ?? 0, snow24 ?? 0).toFixed(1)} in over 3 days.`));
     // The 3-day total extends the 24-hour total with hourly data, so the tiles never contradict each other.
     const day1 = totalOver(fine.precip, 96), fineEnd = fine.time[Math.min(96, fine.time.length - 1)];
     const later = totalBetween(hourly.time, hourly.precip, fineEnd, fine.time[0] + 72 * 3600);
@@ -100,7 +104,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     const gust = shown.gust[i];
     const tiles = el("div", "l-tiles");
     tiles.append(
-      tile("Precip", inches(shown.precip[i]), chance === null ? (range.fine ? "per 15 min" : "per hour") : `${fmt(chance, 0)}% chance`),
+      tile("Precip", inches(shown.precip[i]), (shown.snow[i] ?? 0) > 0 ? `snow ${shown.snow[i]!.toFixed(1)} in` : chance === null ? (range.fine ? "per 15 min" : "per hour") : `${fmt(chance, 0)}% chance`),
       tile("Temp", shown.temp[i] === null ? "–" : `${fmt(shown.temp[i], 0)}°F`),
       tile("Wind", shown.wind[i] === null ? "–" : `${fmt(shown.wind[i], 0)} mph`, gust === null ? undefined : `gusts ${fmt(gust, 0)}`),
       tile("Pressure", shown.pressure[i] === null ? "–" : fmt(shown.pressure[i], 2), "inHg"),
@@ -118,7 +122,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     const src = range.fine ? data.fine : data.hourly;
     const n = Math.min(range.steps, src.time.length);
     const cut = (c: Column) => c.slice(0, n);
-    shown = { time: src.time.slice(0, n), temp: cut(src.temp), precip: cut(src.precip), wind: cut(src.wind), gust: cut(src.gust), pressure: cut(src.pressure), chance: cut(src.chance) };
+    shown = { time: src.time.slice(0, n), temp: cut(src.temp), precip: cut(src.precip), wind: cut(src.wind), gust: cut(src.gust), pressure: cut(src.pressure), chance: cut(src.chance), snow: cut(src.snow) };
     cursorIdx = Math.min(cursorIdx, n - 1);
     const time = shown.time;
     const bands = nightBands(data.sun, time[0], time[n - 1]);
@@ -167,8 +171,14 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
 
     // Bars end at their timestamp: each covers the interval the amount fell in.
     const bars = uPlot.paths.bars!({ size: [0.8, 24], align: -1, radius: 0.25 });
-    add(`Precipitation (in per ${range.fine ? "15 min" : "hour"})`, null, 2, (_min, max) => [0, Math.max(0.05, max * 1.15)],
-      [{ label: "Precipitation", fill: SERIES_1, stroke: SERIES_1, width: 0, paths: bars, points: { show: false } }], [shown.precip]);
+    const split = splitBySnow(shown.precip, shown.snow);
+    const bar = (label: string, color: string): uPlot.Series => ({ label, fill: color, stroke: color, width: 0, paths: bars, points: { show: false } });
+    const per = range.fine ? "15 min" : "hour";
+    if (split.anySnow)
+      add(`Precipitation (in per ${per}, liquid)`, [{ label: "Rain", color: SERIES_1 }, { label: "Snow", color: SERIES_3 }], 2,
+        (_min, max) => [0, Math.max(0.05, max * 1.15)], [bar("Rain", SERIES_1), bar("Snow", SERIES_3)], [split.rain, split.snowy]);
+    else
+      add(`Precipitation (in per ${per})`, null, 2, (_min, max) => [0, Math.max(0.05, max * 1.15)], [bar("Precipitation", SERIES_1)], [shown.precip]);
     add("Temperature (°F)", null, 0, (min, max) => [Math.floor(min - 2), Math.ceil(max + 2)], [line("Temperature", SERIES_1)], [shown.temp]);
     add("Wind (mph)", [{ label: "Sustained", color: SERIES_1 }, { label: "Gusts", color: SERIES_2 }], 0,
       (_min, max) => [0, Math.max(10, max * 1.1)], [line("Sustained", SERIES_1), line("Gusts", SERIES_2)], [shown.wind, shown.gust]);

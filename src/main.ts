@@ -17,7 +17,7 @@ import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } fr
 import { renderConditions } from "./ui/conditions";
 import { createForecastSheet } from "./ui/forecast";
 import { createLocalSheet } from "./ui/local";
-import { fetchOutlook, fromToday, type DayOutlook } from "./data/outlook";
+import { fetchOutlook, fetchSky, fromToday, skyToday, type DayOutlook, type SkyDay } from "./data/outlook";
 import { renderOutlook } from "./ui/outlook";
 import { createRadarPlayer } from "./map/player";
 import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
@@ -158,8 +158,12 @@ const windLayer = createWindLayer(map, (id) => {
   refreshConditions();
 });
 
+let conditionsExpanded = false;
+let skyDays: SkyDay[] = [];
+let skyFetchedAt = 0;
+
 function renderLocal() {
-  renderConditions(conditionsEl, selected(), history, conditionsFailed);
+  renderConditions(conditionsEl, selected(), history, conditionsFailed, conditionsExpanded, skyToday(skyDays, new Date()));
   windLayer.update(stations, latestByStation, selectedId);
 }
 
@@ -196,6 +200,21 @@ async function refreshConditions() {
     conditionsFailed = true;
   }
   renderLocal();
+}
+
+conditionsEl.addEventListener("click", () => { conditionsExpanded = !conditionsExpanded; renderLocal(); refreshSky(); });
+
+/** Sun times and UV for the expanded card. Optional: if it fails, those rows are simply absent. */
+async function refreshSky() {
+  if (!conditionsExpanded || !active || Date.now() - skyFetchedAt < 60 * 60_000) return;
+  const place = active;
+  try {
+    const got = await fetchSky(place.lat, place.lon, displayZone());
+    if (place !== active) return;
+    skyDays = got;
+    skyFetchedAt = Date.now();
+    renderLocal();
+  } catch { /* leave the rows out */ }
 }
 
 setInterval(refreshConditions, 3 * 60_000);
@@ -410,6 +429,7 @@ async function setActivePlace(next: Place, recentre: boolean) {
   alertsUi.update(alertState);
   alertLayer.update([]);
   outlookDays = []; outlookFetchedAt = 0;
+  skyDays = []; skyFetchedAt = 0;
   setDisplayZone(next.tz);
   localSheet.setPlace(next);
   forecastSheet.setPlace(next);
@@ -445,6 +465,7 @@ async function setActivePlace(next: Place, recentre: boolean) {
   refreshConditions(); // also refreshes alerts once the nearby stations are known
   refreshAlerts();
   refreshOutlook();
+  refreshSky();
 }
 
 const gpsPlace = (lat: number, lon: number): Place => ({ id: GPS_ID, name: "Current location", lat, lon });

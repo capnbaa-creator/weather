@@ -3,6 +3,8 @@ import type { Observation } from "../data/observations";
 import { pressureTrend } from "../lib/pressure";
 import { ageMinutes, formatTime, formatOffset } from "../lib/time";
 import { compass16 } from "../lib/units";
+import { moonPhase, uvCategory } from "../lib/sky";
+import type { SkyDay } from "../data/outlook";
 
 /** Arrow glyph that points the way the wind is blowing TOWARD. */
 export function windArrow(fromDeg: number, size = 14): string {
@@ -21,7 +23,25 @@ const TREND_GLYPH: Record<string, string> = {
   "Rising rapidly": "↑", "Rising slowly": "↗", "Steady": "→", "Falling slowly": "↘", "Falling rapidly": "↓",
 };
 
-export function renderConditions(el: HTMLElement, station: Station | null, history: Observation[], failed: boolean) {
+/** "43°F", or "43°F · feels 38°F" when wind chill or heat index differs by 2° or more. */
+export function tempText(tempF: number, feelsF: number | null): string {
+  const t = Math.round(tempF), f = feelsF === null ? null : Math.round(feelsF);
+  return f !== null && Math.abs(f - t) >= 2 ? `${t}°F · feels ${f}°F` : `${t}°F`;
+}
+
+/** "7:07 AM – 4:55 PM CST": the zone is given once when both times share it. */
+export function sunText(rise: string, set: string): string {
+  const zone = rise.split(" ").pop() ?? "";
+  return zone && set.endsWith(` ${zone}`) ? `${rise.slice(0, -zone.length - 1)} – ${set}` : `${rise} – ${set}`;
+}
+
+/** Whole miles from 3 up; one decimal below, where the difference matters. */
+export function visibilityText(miles: number): string {
+  return miles >= 3 ? `${Math.round(miles)} mi` : `${miles.toFixed(miles < 1 ? 2 : 1).replace(/\.?0+$/, "")} mi`;
+}
+
+export function renderConditions(el: HTMLElement, station: Station | null, history: Observation[], failed: boolean,
+                                 expanded = false, sky: SkyDay | null = null) {
   const latest = history[0];
   if (!station || !latest) {
     el.innerHTML = `<div class="c-head">${failed ? "Conditions unavailable" : "Loading conditions…"}</div>`;
@@ -47,7 +67,21 @@ export function renderConditions(el: HTMLElement, station: Station | null, histo
   }
   // Five-minute reports omit temperature; use the newest report that has one.
   const temp = history.find((o) => o.tempF !== null);
-  if (temp) rows.push(`<div class="c-row"><span class="c-key">Temp</span><span class="c-val">${Math.round(temp.tempF!)}°F</span></div>`);
+  const row = (key: string, val: string) => `<div class="c-row"><span class="c-key">${key}</span><span class="c-val">${val}</span></div>`;
+  if (temp) rows.push(row("Temp", tempText(temp.tempF!, temp.feelsF)));
+
+  if (expanded) {
+    const humid = history.find((o) => o.humidity !== null);
+    if (humid) rows.push(row("Humidity", `${Math.round(humid.humidity!)}%` + (humid.dewF !== null ? ` · dew point ${Math.round(humid.dewF)}°F` : "")));
+    const vis = history.find((o) => o.visMi !== null);
+    if (vis) rows.push(row("Visibility", visibilityText(vis.visMi!)));
+    if (sky?.uvMax != null) rows.push(row("UV index", `${Math.round(sky.uvMax)} · ${uvCategory(sky.uvMax)} <span class="c-dim">today's peak</span>`));
+    if (sky?.sunrise != null && sky.sunset != null)
+      rows.push(row("Sun", sunText(formatTime(new Date(sky.sunrise * 1000)), formatTime(new Date(sky.sunset * 1000)))));
+    const moon = moonPhase(now);
+    rows.push(row("Moon", `${moon.name} · ${Math.round(moon.illumination * 100)}% lit`));
+  }
+  rows.push(`<div class="c-more">${expanded ? "Less ▴" : "More ▾"}</div>`);
 
   // Airport stations normally report at least hourly; flag anything older than 90 minutes.
   el.classList.toggle("stale", failed || ageMinutes(latest.time, now) > 90);

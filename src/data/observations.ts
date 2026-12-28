@@ -9,6 +9,10 @@ export interface Observation {
   gustMph: number | null;
   pressureInHg: number | null; // altimeter setting
   tempF: number | null;
+  feelsF: number | null;       // wind chill or heat index, as computed by the source
+  dewF: number | null;
+  humidity: number | null;     // relative, %
+  visMi: number | null;
 }
 
 /** A station's newest report plus what is needed to request its history. */
@@ -45,6 +49,10 @@ function parseRow(r: any): Observation | null {
     // Altimeter setting is what US barometers and forecasts quote; fall back to sea-level pressure.
     pressureInHg: alti ?? (mslp === null ? null : mbToInHg(mslp)),
     tempF: num(r.tmpf),
+    feelsF: num(r.feel),
+    dewF: num(r.dwpf),
+    humidity: num(r.relh),
+    visMi: num(r.vsby),
   };
 }
 

@@ -9,7 +9,7 @@ const iso = (s: number) => new Date(s * 1000).toISOString().slice(0, 16) + "Z";
 describe("localForecastUrl", () => {
   const q = new URL(localForecastUrl(35.07, -90.03)).searchParams;
   it("asks for 15-minute and hourly data plus sun times, in US units", () => {
-    expect(q.get("minutely_15")).toBe("temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,pressure_msl");
+    expect(q.get("minutely_15")).toBe("temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,pressure_msl,snowfall");
     expect(q.get("hourly")).toContain("precipitation_probability");
     expect(q.get("daily")).toBe("sunrise,sunset");
     expect(q.get("timeformat")).toBe("unixtime");

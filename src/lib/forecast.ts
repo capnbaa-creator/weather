@@ -65,3 +65,21 @@ export function totalBetween(time: number[], precip: Column, afterSec: number, u
   const window = precip.filter((v, i): v is number => v !== null && time[i] > afterSec && time[i] <= untilSec);
   return window.length ? Math.round(window.reduce((a, b) => a + b, 0) * 1000) / 1000 : null;
 }
+
+/**
+ * Split precipitation into intervals that fall as rain and intervals with snow, for drawing in two
+ * colors. Both stay in liquid-equivalent inches, so they share one axis. An interval counts as snow
+ * when any snowfall is forecast in it; with no snowfall data, everything is treated as rain.
+ */
+export function splitBySnow(precip: Column, snow: Column): { rain: Column; snowy: Column; anySnow: boolean } {
+  const rain: Column = [], snowy: Column = [];
+  let anySnow = false;
+  precip.forEach((v, i) => {
+    const s = snow[i];
+    const isSnow = v !== null && v > 0 && s !== null && s !== undefined && s > 0;
+    if (isSnow) anySnow = true;
+    rain.push(isSnow ? null : v);
+    snowy.push(isSnow ? v : null);
+  });
+  return { rain, snowy, anySnow };
+}
