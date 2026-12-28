@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { locateErrorText, nextAction, visibleCentreY } from "../src/lib/locate";
+import { focusY, locateErrorText, nextAction, visibleCentreY } from "../src/lib/locate";
 
 describe("nextAction (my-location button)", () => {
   it("starts when off, whatever else is true", () => {
@@ -62,5 +62,19 @@ describe("visibleCentreY", () => {
   });
   it("falls back to the true centre when almost nothing is left uncovered", () => {
     expect(visibleCentreY(400, 50, 300)).toBe(200);
+  });
+});
+
+describe("focusY", () => {
+  it("lines the point up with the bottom of the button stack when there is room", () => {
+    expect(focusY(664, 0, 217, 270)).toBe(270);
+    expect(focusY(664, 48, 217, 318)).toBe(318); // shifted down with an alert banner
+  });
+  it("uses the centre of the uncovered area when the anchor would sit under or too near the bottom controls", () => {
+    expect(focusY(500, 0, 250, 270)).toBe(125);
+    expect(focusY(664, 0, 217, 430)).toBe(223.5);
+  });
+  it("uses the centre of the uncovered area when there is no anchor", () => {
+    expect(focusY(664, 0, 217, null)).toBe(223.5);
   });
 });

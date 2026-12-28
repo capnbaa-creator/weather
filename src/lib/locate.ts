@@ -42,3 +42,13 @@ export function visibleCentreY(height: number, topInset: number, bottomInset: nu
   const visible = height - topInset - bottomInset;
   return visible < 120 ? height / 2 : topInset + visible / 2;
 }
+
+/**
+ * Where the point of interest should sit vertically. Prefers `anchorY` (the bottom edge of the
+ * button stack) so the pin lines up with it; uses the centre of the uncovered area when the
+ * anchor is missing or would put the point under, or too near, the bottom controls.
+ */
+export function focusY(height: number, topInset: number, bottomInset: number, anchorY: number | null): number {
+  const lowest = height - bottomInset - 40;
+  return anchorY !== null && anchorY > topInset && anchorY <= lowest ? anchorY : visibleCentreY(height, topInset, bottomInset);
+}

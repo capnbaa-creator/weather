@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { visibleCentreY } from "../lib/locate";
+import { focusY } from "../lib/locate";
 
 // Default view: Memphis / Southaven (TN-MS-AR tri-state). Zoom 4 shows the continental US.
 const HOME: L.LatLngTuple = [35.07, -90.03];
@@ -39,10 +39,12 @@ export function coveredInsets(): { top: number; bottom: number } {
   };
 }
 
-/** Where a point of interest should sit: the centre of the uncovered map area. */
+/** Where a point of interest should sit: horizontally centred, level with the bottom of the Models button. */
 export function focusPoint(map: L.Map): L.Point {
   const size = map.getSize(), inset = coveredInsets();
-  return L.point(size.x / 2, visibleCentreY(size.y, inset.top, inset.bottom));
+  const models = document.getElementById("open-forecast");
+  const anchor = models ? models.getBoundingClientRect().bottom - map.getContainer().getBoundingClientRect().top : null;
+  return L.point(size.x / 2, focusY(size.y, inset.top, inset.bottom, anchor));
 }
 
 /** Move the map so `target` sits at the focus point rather than the physical centre of the screen. */
