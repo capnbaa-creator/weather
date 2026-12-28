@@ -56,9 +56,18 @@ html, body { margin: 0; height: 100%; background: #10151c; font-family: system-u
 /* --bottom is the measured height of the outlook strip plus the timeline panel. */
 .leaflet-bottom { bottom: calc(var(--bottom, 200px) + 12px + env(safe-area-inset-bottom)); }
 
-#conditions {
+#topleft {
   position: absolute; z-index: 1000; left: 8px; top: calc(8px + env(safe-area-inset-top) + var(--banner, 0px));
-  min-width: 150px; max-width: 62vw; padding: 8px 10px; border-radius: 10px;
+  max-width: 62vw; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+#place {
+  max-width: 100%; height: 36px; padding: 0 26px 0 10px; border: 0; border-radius: 10px;
+  background: rgba(16, 21, 28, 0.92) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239aa6b2' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 9px center / 10px;
+  color: #e8edf2; font-size: 14px; font-weight: 600; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+#conditions {
+  min-width: 150px; max-width: 100%; padding: 8px 10px; border-radius: 10px;
   background: rgba(16, 21, 28, 0.88); color: #e8edf2; font-size: 14px; line-height: 1.35;
 }
 #conditions .c-head { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -233,3 +242,25 @@ body.sheet-open { overflow: hidden; }
   .me-pulse { animation: none; opacity: 0.35; transform: scale(0.75); }
   #locate.seeking svg { animation: none; }
 }
+
+/* ---- Places sheet ---- */
+.p-list { margin-top: 10px; }
+.p-row { display: flex; align-items: stretch; gap: 6px; margin-bottom: 6px; }
+.p-pick, .p-result {
+  flex: 1; min-width: 0; min-height: 48px; padding: 6px 12px; border: 1px solid transparent; border-radius: 10px;
+  display: flex; flex-direction: column; justify-content: center; text-align: left;
+  background: #1a222b; color: #e8edf2; font: inherit;
+}
+.p-row.active .p-pick { border-color: #7fd1ff; background: #1d2a36; }
+.p-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-note { font-size: 12px; color: #9aa6b2; }
+.p-remove { flex: none; width: 48px; border: 0; border-radius: 10px; background: #1a222b; color: #9aa6b2; font-size: 15px; }
+.p-search h3 { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: #c3ccd6; }
+.p-search input {
+  width: 100%; box-sizing: border-box; height: 46px; padding: 0 12px; border: 1px solid #3d4854; border-radius: 10px;
+  background: #0c1117; color: #e8edf2; font-size: 16px; /* 16px stops iOS zooming the page on focus */
+}
+.p-results { margin-top: 6px; }
+.p-result { width: 100%; margin-bottom: 6px; }
+.p-msg { margin: 6px 2px; font-size: 13px; color: #9aa6b2; }
+.p-action { width: 100%; min-height: 46px; margin-top: 4px; border: 1px solid #3d4854; border-radius: 10px; background: transparent; color: #e8edf2; font: inherit; }

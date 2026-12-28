@@ -8,7 +8,10 @@
   </head>
   <body>
     <div id="map"></div>
-    <div id="conditions" role="status"></div>
+    <div id="topleft">
+      <button id="place" type="button"></button>
+      <div id="conditions" role="status"></div>
+    </div>
     <button id="alert-banner" type="button" hidden></button>
     <div id="sheet-buttons">
       <button id="open-layers" type="button" aria-haspopup="true">Layers</button>
@@ -17,6 +20,7 @@
       <button id="open-local" type="button">Forecast</button>
       <button id="open-forecast" type="button">Models</button>
     </div>
+    <div id="places" class="sheet" hidden></div>
     <div id="alerts" class="sheet" hidden></div>
     <div id="local" class="sheet" hidden></div>
     <div id="forecast" class="sheet" hidden></div>

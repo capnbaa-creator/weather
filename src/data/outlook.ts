@@ -1,4 +1,4 @@
-import { sameCentralDay } from "../lib/time";
+import { HOME_ZONE, sameLocalDay } from "../lib/time";
 
 /** One calendar day's summary at the home point. */
 export interface DayOutlook {
@@ -19,11 +19,11 @@ const FIELDS = {
 } as const;
 
 // Kept separate from the hourly forecast request so a problem with one cannot break the other.
-export function outlookUrl(lat: number, lon: number): string {
+export function outlookUrl(lat: number, lon: number, tz = HOME_ZONE): string {
   const q = new URLSearchParams({
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
     daily: Object.values(FIELDS).map((f) => f.name).join(","),
-    past_days: "1", forecast_days: "7", timeformat: "unixtime", timezone: "America/Chicago",
+    past_days: "1", forecast_days: "7", timeformat: "unixtime", timezone: tz,
     precipitation_unit: "inch", temperature_unit: "fahrenheit",
   });
   return `https://api.open-meteo.com/v1/forecast?${q}`;
@@ -43,14 +43,14 @@ export function parseOutlook(json: unknown): DayOutlook[] {
   return (time as number[]).map((start, i) => ({ start, code: code[i], hi: hi[i], lo: lo[i], precipIn: precipIn[i], chance: chance[i] }));
 }
 
-/** Today (by the Central calendar) and the following days. Empty if today is not in the data. */
+/** Today (by the display zone's calendar) and the following days. Empty if today is not in the data. */
 export function fromToday(days: DayOutlook[], now: Date, count = 4): DayOutlook[] {
-  const i = days.findIndex((d) => sameCentralDay(new Date(d.start * 1000), now));
+  const i = days.findIndex((d) => sameLocalDay(new Date(d.start * 1000), now));
   return i < 0 ? [] : days.slice(i, i + count);
 }
 
-export async function fetchOutlook(lat: number, lon: number): Promise<DayOutlook[]> {
-  const res = await fetch(outlookUrl(lat, lon));
+export async function fetchOutlook(lat: number, lon: number, tz?: string): Promise<DayOutlook[]> {
+  const res = await fetch(outlookUrl(lat, lon, tz));
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) throw new Error(json?.reason ?? `Open-Meteo returned ${res.status}`);
   return parseOutlook(json);

@@ -10,7 +10,8 @@
    },
    "properties": {
     "stationIdentifier": "KMEM",
-    "name": "Memphis International Airport"
+    "name": "Memphis International Airport",
+    "county": "https://api.weather.gov/zones/county/TNC157"
    }
   },
   {
@@ -23,7 +24,8 @@
    },
    "properties": {
     "stationIdentifier": "KAWM",
-    "name": "West Memphis, West Memphis Municipal Airport"
+    "name": "West Memphis, West Memphis Municipal Airport",
+    "county": "https://api.weather.gov/zones/county/ARC035"
    }
   },
   {
@@ -36,7 +38,8 @@
    },
    "properties": {
     "stationIdentifier": "KUTA",
-    "name": "Tunica, Tunica Municipal Airport"
+    "name": "Tunica, Tunica Municipal Airport",
+    "county": "https://api.weather.gov/zones/county/MSC143"
    }
   },
   {
@@ -49,7 +52,8 @@
    },
    "properties": {
     "stationIdentifier": "KPMU",
-    "name": "Batesville Panola County"
+    "name": "Batesville Panola County",
+    "county": "https://api.weather.gov/zones/county/MSC107"
    }
   },
   {
@@ -62,7 +66,8 @@
    },
    "properties": {
     "stationIdentifier": "KUOX",
-    "name": "Oxford, University-Oxford Airport"
+    "name": "Oxford, University-Oxford Airport",
+    "county": "https://api.weather.gov/zones/county/MSC071"
    }
   },
   {
@@ -75,7 +80,8 @@
    },
    "properties": {
     "stationIdentifier": "KCKM",
-    "name": "Fletcher Field, Clarksdale"
+    "name": "Fletcher Field, Clarksdale",
+    "county": "https://api.weather.gov/zones/county/MSC027"
    }
   },
   {
@@ -88,7 +94,8 @@
    },
    "properties": {
     "stationIdentifier": "KHKA",
-    "name": "Blytheville, Blytheville Municipal Airport"
+    "name": "Blytheville, Blytheville Municipal Airport",
+    "county": "https://api.weather.gov/zones/county/ARC093"
    }
   },
   {
@@ -101,7 +108,8 @@
    },
    "properties": {
     "stationIdentifier": "KJBR",
-    "name": "Jonesboro, Jonesboro Municipal Airport"
+    "name": "Jonesboro, Jonesboro Municipal Airport",
+    "county": "https://api.weather.gov/zones/county/ARC031"
    }
   }
  ]

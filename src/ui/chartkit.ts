@@ -1,6 +1,6 @@
 import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
-import { DISPLAY_ZONE } from "../lib/time";
+import { displayZone } from "../lib/time";
 
 // Chart chrome: recessive hairlines one step off the surface; text in text inks.
 const INK = "#9aa6b2", GRID = "#27303a", AXIS = "#3d4854";
@@ -9,11 +9,11 @@ export const axisStyle = {
   stroke: INK, grid: { stroke: GRID, width: 1 }, ticks: { stroke: AXIS, width: 1 }, font: "11px system-ui",
 };
 
-/** Options shared by every chart: Central-time axis, no built-in legend, a cursor synced by key. */
+/** Options shared by every chart: axis in the display time zone, no built-in legend, a cursor synced by key. */
 export function baseOptions(width: number, height: number, syncKey: string): Pick<uPlot.Options, "width" | "height" | "tzDate" | "legend" | "cursor"> {
   return {
     width, height,
-    tzDate: (ts) => uPlot.tzDate(new Date(ts * 1000), DISPLAY_ZONE),
+    tzDate: (ts) => uPlot.tzDate(new Date(ts * 1000), displayZone()),
     legend: { show: false },
     cursor: { y: false, drag: { x: false, y: false }, sync: { key: syncKey }, points: { size: 8 } },
   };

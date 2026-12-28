@@ -1,6 +1,6 @@
 import { MODELS, METRICS, fetchForecast, type Metric, type ModelForecast } from "../data/openmeteo";
 import { accumulate, spreadAt } from "../lib/forecast";
-import { formatCentral } from "../lib/time";
+import { formatTime } from "../lib/time";
 import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
 import { createSheetFrame, el } from "./sheet";
 
@@ -14,7 +14,8 @@ const RANGES = [{ hours: 48, label: "48 hours" }, { hours: 168, label: "7 days" 
 const CACHE_MS = 20 * 60_000;
 
 /** Full-screen sheet comparing forecast models at one point. */
-export function createForecastSheet(root: HTMLElement, point: { lat: number; lon: number; name: string }) {
+export function createForecastSheet(root: HTMLElement, initial: { lat: number; lon: number; name: string }) {
+  let point = initial;
   let data: ModelForecast | null = null;
   let fetchedAt = 0;
   let rangeHours = RANGES[0].hours;
@@ -53,7 +54,7 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
     const idx = Math.max(0, Math.min(n - 1, cursorIdx));
     const now = new Date();
 
-    const cap = el("caption", undefined, `At ${formatCentral(new Date(data.time[idx] * 1000), now)}`);
+    const cap = el("caption", undefined, `At ${formatTime(new Date(data.time[idx] * 1000), now)}`);
     cap.append(el("span", "f-hint", " · drag on a chart to change"));
     const hr = el("tr");
     hr.append(el("th", undefined, "Model"), ...METRICS.map((m) => el("th", "num", CHARTS[m].short)));
@@ -145,18 +146,33 @@ export function createForecastSheet(root: HTMLElement, point: { lat: number; lon
     status.textContent = data ? "Updating…" : "Loading forecasts…";
     status.classList.remove("error");
     charts.style.opacity = data ? "0.5" : "1"; // hold the previous render while refetching
+    const asked = point;
     try {
-      data = await fetchForecast(point.lat, point.lon);
+      const got = await fetchForecast(point.lat, point.lon);
+      if (asked !== point) return; // the place changed while this was loading
+      data = got;
       fetchedAt = Date.now();
-      status.textContent = `Updated ${formatCentral(new Date(fetchedAt))}`;
+      status.textContent = `Updated ${formatTime(new Date(fetchedAt))}`;
       draw();
     } catch (e) {
+      if (asked !== point) return;
       status.textContent = `Forecasts unavailable${e instanceof Error && e.message ? `: ${e.message}` : ""}` +
-        (data ? ` · showing data from ${formatCentral(new Date(fetchedAt))}` : "");
+        (data ? ` · showing data from ${formatTime(new Date(fetchedAt))}` : "");
       status.classList.add("error");
     }
     charts.style.opacity = "1";
   }
 
-  return { open: frame.open, hide: frame.hide };
+  /** Switch to another place: drop its predecessor's data so nothing stale is shown under the new name. */
+  function setPlace(next: { lat: number; lon: number; name: string }) {
+    point = next;
+    frame.setSub(next.name);
+    data = null;
+    fetchedAt = 0;
+    status.textContent = "";
+    draw();
+    if (frame.isOpen()) load();
+  }
+
+  return { open: frame.open, hide: frame.hide, setPlace };
 }

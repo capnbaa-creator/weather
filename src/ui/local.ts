@@ -1,6 +1,6 @@
 import { fetchLocalForecast, type ForecastSeries, type LocalForecast } from "../data/localForecast";
 import { nightBands, precipOnset, totalBetween, totalOver } from "../lib/forecast";
-import { formatCentral, sameCentralDay } from "../lib/time";
+import { displayZone, formatTime, sameLocalDay } from "../lib/time";
 import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
 import { createSheetFrame, el } from "./sheet";
 
@@ -17,7 +17,8 @@ type Column = (number | null)[];
 const fmt = (v: number | null | undefined, digits: number) => (v === null || v === undefined ? "–" : v.toFixed(digits));
 
 /** Full-screen sheet: the short-term forecast for one point at 15-minute or hourly steps. */
-export function createLocalSheet(root: HTMLElement, point: { lat: number; lon: number; name: string }) {
+export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon: number; name: string }) {
+  let point = initial;
   let data: LocalForecast | null = null;
   let fetchedAt = 0;
   let range = RANGES[0];
@@ -61,15 +62,15 @@ export function createLocalSheet(root: HTMLElement, point: { lat: number; lon: n
     sunLine.textContent = "";
     if (!data) return;
     const now = new Date();
-    const today = data.sun.find((d) => sameCentralDay(new Date(d.rise * 1000), now));
-    if (today) sunLine.textContent = `Sunrise ${formatCentral(new Date(today.rise * 1000))} · Sunset ${formatCentral(new Date(today.set * 1000))}`;
+    const today = data.sun.find((d) => sameLocalDay(new Date(d.rise * 1000), now));
+    if (today) sunLine.textContent = `Sunrise ${formatTime(new Date(today.rise * 1000))} · Sunset ${formatTime(new Date(today.set * 1000))}`;
 
     const { fine, hourly } = data;
     const onset = precipOnset(fine.time, fine.precip) ?? precipOnset(hourly.time, hourly.precip);
     let text: string;
     if (onset === null) text = "No measurable precipitation in the next 7 days.";
     else if (onset * 1000 <= now.getTime()) text = "Measurable precipitation is expected in the current interval.";
-    else text = `Measurable precipitation first expected around ${formatCentral(new Date(onset * 1000), now)}.`;
+    else text = `Measurable precipitation first expected around ${formatTime(new Date(onset * 1000), now)}.`;
     summary.append(el("h3", undefined, "Precipitation amounts"), el("p", "l-onset", text));
     // The 3-day total extends the 24-hour total with hourly data, so the tiles never contradict each other.
     const day1 = totalOver(fine.precip, 96), fineEnd = fine.time[Math.min(96, fine.time.length - 1)];
@@ -91,7 +92,7 @@ export function createLocalSheet(root: HTMLElement, point: { lat: number; lon: n
     if (!shown || !data) return;
     const i = Math.max(0, Math.min(shown.time.length - 1, cursorIdx));
     const t = shown.time[i];
-    const cap = el("div", "l-at", `At ${formatCentral(new Date(t * 1000), new Date())}`);
+    const cap = el("div", "l-at", `At ${formatTime(new Date(t * 1000), new Date())}`);
     cap.append(el("span", "f-hint", " · drag on a chart to change"));
     // Chance of precipitation is hourly; use the hour this time falls in.
     const h = data.hourly.time.findIndex((ht) => ht >= t);
@@ -181,19 +182,35 @@ export function createLocalSheet(root: HTMLElement, point: { lat: number; lon: n
     status.textContent = data ? "Updating…" : "Loading forecast…";
     status.classList.remove("error");
     charts.style.opacity = data ? "0.5" : "1"; // hold the previous render while refetching
+    const asked = point;
     try {
-      data = await fetchLocalForecast(point.lat, point.lon);
+      const got = await fetchLocalForecast(point.lat, point.lon, displayZone());
+      if (asked !== point) return; // the place changed while this was loading
+      data = got;
       fetchedAt = Date.now();
-      status.textContent = `Updated ${formatCentral(new Date(fetchedAt))}`;
+      status.textContent = `Updated ${formatTime(new Date(fetchedAt))}`;
       cursorIdx = 0;
       draw();
     } catch (e) {
+      if (asked !== point) return;
       status.textContent = `Forecast unavailable${e instanceof Error && e.message ? `: ${e.message}` : ""}` +
-        (data ? ` · showing data from ${formatCentral(new Date(fetchedAt))}` : "");
+        (data ? ` · showing data from ${formatTime(new Date(fetchedAt))}` : "");
       status.classList.add("error");
     }
     charts.style.opacity = "1";
   }
 
-  return { open: frame.open, hide: frame.hide };
+  /** Switch to another place: drop its predecessor's data so nothing stale is shown under the new name. */
+  function setPlace(next: { lat: number; lon: number; name: string }) {
+    point = next;
+    frame.setSub(next.name);
+    data = null;
+    fetchedAt = 0;
+    cursorIdx = 0;
+    status.textContent = "";
+    draw();
+    if (frame.isOpen()) load();
+  }
+
+  return { open: frame.open, hide: frame.hide, setPlace };
 }

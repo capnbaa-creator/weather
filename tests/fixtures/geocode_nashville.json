@@ -1,0 +1,76 @@
+{
+ "results": [
+  {
+   "id": 4644585,
+   "name": "Nashville",
+   "latitude": 36.16589,
+   "longitude": -86.78444,
+   "country_code": "US",
+   "admin1": "Tennessee",
+   "admin2": "Davidson",
+   "timezone": "America/Chicago",
+   "population": 689447,
+   "feature_code": "PPLA"
+  },
+  {
+   "id": 4481519,
+   "name": "Nashville",
+   "latitude": 35.9746,
+   "longitude": -77.96554,
+   "country_code": "US",
+   "admin1": "North Carolina",
+   "admin2": "Nash",
+   "timezone": "America/New_York",
+   "population": 5460,
+   "feature_code": "PPLA2"
+  },
+  {
+   "id": 4211839,
+   "name": "Nashville",
+   "latitude": 31.20742,
+   "longitude": -83.25015,
+   "country_code": "US",
+   "admin1": "Georgia",
+   "admin2": "Berrien",
+   "timezone": "America/New_York",
+   "population": 4854,
+   "feature_code": "PPLA2"
+  },
+  {
+   "id": 4123271,
+   "name": "Nashville",
+   "latitude": 33.94567,
+   "longitude": -93.84713,
+   "country_code": "US",
+   "admin1": "Arkansas",
+   "admin2": "Howard",
+   "timezone": "America/Chicago",
+   "population": 4479,
+   "feature_code": "PPLA2"
+  },
+  {
+   "id": 4245376,
+   "name": "Nashville",
+   "latitude": 38.34366,
+   "longitude": -89.38064,
+   "country_code": "US",
+   "admin1": "Illinois",
+   "admin2": "Washington",
+   "timezone": "America/Chicago",
+   "population": 3132,
+   "feature_code": "PPLA2"
+  },
+  {
+   "id": 4261983,
+   "name": "Nashville",
+   "latitude": 39.20727,
+   "longitude": -86.2511,
+   "country_code": "US",
+   "admin1": "Indiana",
+   "admin2": "Brown",
+   "timezone": "America/Indiana/Indianapolis",
+   "population": 1077,
+   "feature_code": "PPLA2"
+  }
+ ]
+}

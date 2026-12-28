@@ -17,7 +17,8 @@ export function createSheetFrame(root: HTMLElement, opts: {
   root.replaceChildren();
   const head = el("div", "f-head");
   const titleBox = el("div");
-  titleBox.append(el("div", "f-title", opts.title), el("div", "f-sub", opts.sub));
+  const sub = el("div", "f-sub", opts.sub);
+  titleBox.append(el("div", "f-title", opts.title), sub);
   const close = el("button", "f-close", "✕");
   close.type = "button";
   close.setAttribute("aria-label", `Close ${opts.title.toLowerCase()}`);
@@ -55,5 +56,5 @@ export function createSheetFrame(root: HTMLElement, opts: {
   window.addEventListener("resize", () => { if (isOpen()) opts.onResize(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) hide(); });
 
-  return { status, content, open, hide, isOpen };
+  return { status, content, open, hide, isOpen, setSub: (text: string) => { sub.textContent = text; } };
 }

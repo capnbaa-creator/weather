@@ -7,9 +7,14 @@ const KEY = "weather.locate.v1";
 /**
  * A conspicuous pin at the phone's position, with an accuracy circle.
  * Centring never changes the zoom level.
- * The position is used only to draw on this device; it is not sent anywhere.
+ * While it is on, the app also uses the position as the place for forecasts, alerts, and stations.
  */
-export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text: string) => void) {
+export interface LocatorEvents {
+  onFix: (lat: number, lon: number) => void; // every position update while on
+  onOff: () => void;                         // turned off by the user or by a refused permission
+}
+
+export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text: string) => void, events: LocatorEvents) {
   let watchId: number | null = null;
   let fix: L.LatLng | null = null;
   let centreOnFirstFix = false;
@@ -40,12 +45,14 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
   }
 
   function stop() {
+    const wasOn = watchId !== null;
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     watchId = null;
     fix = null;
     pin.remove();
     accuracy.remove();
     render();
+    if (wasOn) events.onOff();
   }
 
   function start(centre: boolean) {
@@ -59,6 +66,7 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
         if (pos.coords.accuracy > 50) accuracy.setLatLng(fix).setRadius(pos.coords.accuracy).addTo(map); else accuracy.remove();
         if (centreOnFirstFix) { centreOnFirstFix = false; focusOn(map, fix); }
         render();
+        events.onFix(fix.lat, fix.lng);
       },
       (err) => {
         // A denied permission will not fix itself; a timeout or outage may, so keep watching for those.
@@ -84,4 +92,11 @@ export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text:
   try { wasOn = localStorage.getItem(KEY) === "1"; } catch { /* storage unavailable */ }
   if (wasOn) start(false);
   render();
+
+  return {
+    isOn: () => watchId !== null,
+    /** Turn on and centre, as a tap on the button would. */
+    turnOn() { if (watchId === null) { start(true); remember(true); } else if (fix) focusOn(map, fix); },
+    turnOff() { if (watchId !== null) { stop(); remember(false); } },
+  };
 }

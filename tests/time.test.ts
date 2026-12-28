@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageMinutes, floorTo5Min, formatCentral, mesonetStamp, parseMesonetStamp } from "../src/lib/time";
+import { ageMinutes, floorTo5Min, formatTime, mesonetStamp, parseMesonetStamp } from "../src/lib/time";
 
 describe("mesonet timestamps", () => {
   it("formats in UTC regardless of local zone", () => {
@@ -26,18 +26,18 @@ describe("floorTo5Min", () => {
   });
 });
 
-describe("formatCentral", () => {
+describe("formatTime", () => {
   it("shows CST in winter and CDT in summer", () => {
-    expect(formatCentral(new Date("2026-12-24T21:45:00Z"))).toBe("3:45 PM CST");
-    expect(formatCentral(new Date("2026-07-04T21:45:00Z"))).toBe("4:45 PM CDT");
+    expect(formatTime(new Date("2026-12-24T21:45:00Z"))).toBe("3:45 PM CST");
+    expect(formatTime(new Date("2026-07-04T21:45:00Z"))).toBe("4:45 PM CDT");
   });
   it("is correct on both sides of the spring-forward change (2027-03-14 08:00Z)", () => {
-    expect(formatCentral(new Date("2027-03-14T07:55:00Z"))).toBe("1:55 AM CST");
-    expect(formatCentral(new Date("2027-03-14T08:00:00Z"))).toBe("3:00 AM CDT");
+    expect(formatTime(new Date("2027-03-14T07:55:00Z"))).toBe("1:55 AM CST");
+    expect(formatTime(new Date("2027-03-14T08:00:00Z"))).toBe("3:00 AM CDT");
   });
   it("distinguishes the repeated hour at fall-back (2026-11-01 07:00Z)", () => {
-    expect(formatCentral(new Date("2026-11-01T06:30:00Z"))).toBe("1:30 AM CDT");
-    expect(formatCentral(new Date("2026-11-01T07:30:00Z"))).toBe("1:30 AM CST");
+    expect(formatTime(new Date("2026-11-01T06:30:00Z"))).toBe("1:30 AM CDT");
+    expect(formatTime(new Date("2026-11-01T07:30:00Z"))).toBe("1:30 AM CST");
   });
 });
 
@@ -51,15 +51,15 @@ describe("ageMinutes", () => {
 
 import { formatOffset } from "../src/lib/time";
 
-describe("formatCentral with a reference day", () => {
+describe("formatTime with a reference day", () => {
   const now = new Date("2026-12-26T00:30:00Z"); // Fri 6:30 PM CST
   it("omits the weekday on the same Central day, even when the UTC date differs", () => {
-    expect(formatCentral(new Date("2026-12-25T23:00:00Z"), now)).toBe("5:00 PM CST");
-    expect(formatCentral(new Date("2026-12-26T05:45:00Z"), now)).toBe("11:45 PM CST");
+    expect(formatTime(new Date("2026-12-25T23:00:00Z"), now)).toBe("5:00 PM CST");
+    expect(formatTime(new Date("2026-12-26T05:45:00Z"), now)).toBe("11:45 PM CST");
   });
   it("adds the weekday once the Central date changes", () => {
-    expect(formatCentral(new Date("2026-12-26T06:00:00Z"), now)).toBe("Sat 12:00 AM CST");
-    expect(formatCentral(new Date("2026-12-26T16:00:00Z"), now)).toBe("Sat 10:00 AM CST");
+    expect(formatTime(new Date("2026-12-26T06:00:00Z"), now)).toBe("Sat 12:00 AM CST");
+    expect(formatTime(new Date("2026-12-26T16:00:00Z"), now)).toBe("Sat 10:00 AM CST");
   });
 });
 

@@ -1,6 +1,6 @@
 import "leaflet/dist/leaflet.css";
 import "./style.css";
-import { createMap, createStreetsLayer, focusOn, HOME_POINT, HOME_STATES } from "./map/map";
+import { createMap, createStreetsLayer, focusOn, focusPoint } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
 import { createLocator } from "./map/locate";
@@ -9,7 +9,9 @@ import { createLayerMenu } from "./ui/layers";
 import { fetchAreaAlerts, fetchPointAlerts } from "./data/alerts";
 import { createAlertsUi, type AlertState } from "./ui/alerts";
 import { createWindLayer } from "./map/wind";
-import { fetchStations, type Station } from "./data/nws";
+import { fetchPointInfo, fetchStations, regionStates, type PointInfo, type Station } from "./data/nws";
+import { addPlace, chosenPlace, GPS_ID, loadPlaces, movedEnough, removePlace, renamePlace, type Place } from "./lib/places";
+import { createPlacesSheet } from "./ui/places";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
 import { renderConditions } from "./ui/conditions";
 import { createForecastSheet } from "./ui/forecast";
@@ -19,14 +21,27 @@ import { renderOutlook } from "./ui/outlook";
 import { createRadarPlayer } from "./map/player";
 import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
 import { buildTimeline, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
-import { ageMinutes, formatCentral, formatOffset } from "./lib/time";
+import { ageMinutes, displayZone, formatTime, formatOffset, setDisplayZone } from "./lib/time";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $("panel"), badge = $("badge"), statusMain = $("status-main"), statusSub = $("status-sub");
 const playBtn = $<HTMLButtonElement>("play"), nowBtn = $<HTMLButtonElement>("now");
 const scrub = $<HTMLInputElement>("scrub");
 
-const map = createMap($("map"));
+// ---- The place being shown ----
+// Everything local (conditions, alerts, forecast, day tiles) follows `active`. It is the phone's
+// position while the location pin is on, otherwise the chosen place (home or a saved place).
+
+const PLACES_KEY = "weather.places.v1";
+let places = loadPlaces((() => { try { return localStorage.getItem(PLACES_KEY); } catch { return null; } })());
+let active: Place = chosenPlace(places);
+let info: PointInfo | null = null; // NWS's description of `active`, once known
+let following = false;
+let placeSeq = 0;
+setDisplayZone(active.tz);
+const savePlaces = () => { try { localStorage.setItem(PLACES_KEY, JSON.stringify(places)); } catch { /* not persisted */ } };
+
+const map = createMap($("map"), [active.lat, active.lon]);
 const player = createRadarPlayer(map);
 
 let frames: Frame[] = [];
@@ -46,9 +61,9 @@ function render() {
   const forecast = f.kind === "fcst";
   panel.classList.toggle("forecast", forecast);
   badge.textContent = forecast ? "FORECAST" : "RADAR";
-  statusMain.textContent = formatCentral(f.valid, now);
+  statusMain.textContent = formatTime(f.valid, now);
   let sub = formatOffset(f.valid, now);
-  if (forecast && hrrrInit) sub += ` · HRRR model, ${formatCentral(hrrrInit, now)} run`;
+  if (forecast && hrrrInit) sub += ` · HRRR model, ${formatTime(hrrrInit, now)} run`;
   if (updateFailed) sub += " · update failed";
   statusSub.textContent = sub;
   // A healthy composite is under ~10 minutes old; flag stale data or failed updates.
@@ -151,8 +166,13 @@ async function refreshConditions() {
   renderLocal();
   try {
     if (!stations.length) {
-      stations = await fetchStations(HOME_POINT.lat, HOME_POINT.lon);
+      const place = active;
+      info ??= await fetchPointInfo(place.lat, place.lon); // retried here if the first lookup failed
+      const found = await fetchStations(info);
+      if (seq !== conditionsSeq || place !== active) return;
+      stations = found;
       selectedId ??= stations[0]?.id ?? null;
+      refreshAlerts(); // the stations' states define the region whose alerts are listed
     }
     const currents: Map<string, Current> = await fetchCurrents(stations.map((s) => iemId(s.id)));
     if (seq !== conditionsSeq) return; // a newer refresh (or station change) superseded this one
@@ -175,33 +195,39 @@ async function refreshConditions() {
   renderLocal();
 }
 
-refreshConditions();
 setInterval(refreshConditions, 3 * 60_000);
 setInterval(renderLocal, 60_000); // keep "x min ago" current between fetches
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshConditions(); });
 
 // ---- Forecast model comparison ----
 
-const forecastSheet = createForecastSheet($("forecast"), { ...HOME_POINT, name: "Memphis / Southaven" });
+const forecastSheet = createForecastSheet($("forecast"), active);
 $("open-forecast").addEventListener("click", () => { stop(); forecastSheet.open(); });
 
 // ---- Local forecast ----
 
-const localSheet = createLocalSheet($("local"), { ...HOME_POINT, name: "Memphis / Southaven" });
+const localSheet = createLocalSheet($("local"), active);
 $("open-local").addEventListener("click", () => { stop(); localSheet.open(); });
 
 // ---- Alerts ----
 
-const alertsUi = createAlertsUi($<HTMLButtonElement>("alert-banner"), $<HTMLButtonElement>("open-alerts"), $("alerts"),
-  "Tennessee, Mississippi, Arkansas", "Memphis / Southaven");
+const alertsUi = createAlertsUi($<HTMLButtonElement>("alert-banner"), $<HTMLButtonElement>("open-alerts"), $("alerts"));
 const alertLayer = createAlertLayer(map, (id) => { stop(); alertsUi.open(id); });
 let alertState: AlertState = { here: [], region: [], failed: false, updated: null };
 
 async function refreshAlerts() {
+  const place = active, states = regionStates(info, stations);
+  alertsUi.setPlace(place.name, states.join(", "));
   try {
-    const [here, region] = await Promise.all([fetchPointAlerts(HOME_POINT.lat, HOME_POINT.lon), fetchAreaAlerts(HOME_STATES)]);
-    alertState = { here, region, failed: false, updated: new Date() };
+    // Alerts at the point come first; the regional list is extra and may not be known yet.
+    const [here, region] = await Promise.all([
+      fetchPointAlerts(place.lat, place.lon),
+      states.length ? fetchAreaAlerts(states) : Promise.resolve(null),
+    ]);
+    if (place !== active) return; // the place changed while this was loading
+    alertState = { here, region: region ?? here, failed: false, updated: new Date() };
   } catch {
+    if (place !== active) return;
     // Keep showing the last known alerts, but mark them as unconfirmed.
     alertState = { ...alertState, failed: true };
   }
@@ -209,7 +235,6 @@ async function refreshAlerts() {
   alertLayer.update(alertState.region);
 }
 
-refreshAlerts();
 setInterval(refreshAlerts, 2 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAlerts(); });
 
@@ -230,7 +255,7 @@ function syncFronts() {
   frontLayer.setChart(chart);
   frontsLabel.classList.toggle("error", !chart);
   frontsLabel.textContent = chart
-    ? `Fronts: WPC ${chart.forecast ? "forecast for" : "analysis at"} ${formatCentral(chart.valid, new Date())}`
+    ? `Fronts: WPC ${chart.forecast ? "forecast for" : "analysis at"} ${formatTime(chart.valid, new Date())}`
     : frontsFailed ? "Fronts unavailable" : "Loading fronts…";
 }
 
@@ -285,17 +310,20 @@ async function refreshOutlook() {
     return;
   }
   if (!outlookDays.length) renderOutlook(outlookEl, [], "loading");
+  const place = active;
   try {
-    outlookDays = await fetchOutlook(HOME_POINT.lat, HOME_POINT.lon);
+    const got = await fetchOutlook(place.lat, place.lon, displayZone());
+    if (place !== active) return; // the place changed while this was loading
+    outlookDays = got;
     outlookFetchedAt = Date.now();
     renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "ready");
   } catch {
+    if (place !== active) return;
     // Keep the last outlook if there is one; days that have passed drop off on their own.
     renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "failed");
   }
 }
 outlookEl.addEventListener("click", () => { stop(); localSheet.open(); });
-refreshOutlook();
 setInterval(refreshOutlook, 10 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshOutlook(); });
 
@@ -304,8 +332,8 @@ let homeFramed = false;
 map.once("movestart", () => { homeFramed = true; }); // any movement after this is the user's (or the locator's)
 new ResizeObserver(([entry]) => {
   document.body.style.setProperty("--bottom", `${Math.ceil(entry.contentRect.height)}px`);
-  // On opening, put the home point in the middle of the uncovered map, not behind the forecast strip.
-  if (!homeFramed) { focusOn(map, [HOME_POINT.lat, HOME_POINT.lon], map.getZoom(), false); homeFramed = true; }
+  // On opening, put the place in the middle of the uncovered map, not behind the forecast strip.
+  if (!homeFramed) { focusOn(map, [active.lat, active.lon], map.getZoom(), false); homeFramed = true; }
 }).observe($("bottom"));
 
 // ---- My location ----
@@ -319,4 +347,118 @@ function say(text: string) {
   toastTimer = window.setTimeout(() => { toast.hidden = true; }, 20_000);
 }
 toast.addEventListener("click", () => { toast.hidden = true; });
-createLocator(map, $<HTMLButtonElement>("locate"), say);
+
+// ---- Places: switching what `active` is ----
+
+const placeBtn = $<HTMLButtonElement>("place");
+
+/** Redraw everything that shows a clock time, after the display time zone changes. */
+function rerenderTimes() {
+  render();
+  renderLocal();
+  syncFronts();
+  alertsUi.update(alertState);
+  renderOutlook(outlookEl, fromToday(outlookDays, new Date()), outlookDays.length ? "ready" : "loading");
+}
+
+function showPlaceName() {
+  placeBtn.textContent = `${following ? "⌖ " : ""}${active.name}`;
+  placeBtn.setAttribute("aria-label", `Place: ${active.name}. Tap to change.`);
+  placesSheet.update(places, following, active.name);
+}
+
+/** Make `next` the place shown everywhere, clearing the previous place's data first so none of it lingers. */
+async function setActivePlace(next: Place, recentre: boolean) {
+  const seq = ++placeSeq;
+  active = next;
+  info = null;
+
+  stations = []; selectedId = null; history = []; latestByStation.clear(); conditionsFailed = false; conditionsSeq++;
+  alertState = { here: [], region: [], failed: false, updated: null };
+  alertsUi.setPlace(next.name, "");
+  alertsUi.update(alertState);
+  alertLayer.update([]);
+  outlookDays = []; outlookFetchedAt = 0;
+  setDisplayZone(next.tz);
+  localSheet.setPlace(next);
+  forecastSheet.setPlace(next);
+  rerenderTimes();
+  showPlaceName();
+  if (recentre) focusOn(map, [next.lat, next.lon]);
+
+  // NWS supplies the time zone, the state, and the nearest town. Outside the US this fails,
+  // and the forecast panels carry on without conditions or alerts.
+  try {
+    const got = await fetchPointInfo(next.lat, next.lon);
+    if (seq !== placeSeq) return;
+    info = got;
+  } catch {
+    if (seq !== placeSeq) return;
+  }
+  if (info) {
+    if (info.timeZone && info.timeZone !== displayZone() && setDisplayZone(info.timeZone)) {
+      localSheet.setPlace(active);
+      rerenderTimes();
+    }
+    // Name places that were created from coordinates alone.
+    const town = info.city ? `${info.city}${info.state ? `, ${info.state}` : ""}` : null;
+    if (town && active.id === GPS_ID) active = { ...active, name: `Near ${town}` };
+    else if (town && active.name.startsWith("Map point")) {
+      places = renamePlace(places, active.id, `Near ${town}`);
+      savePlaces();
+      active = { ...active, name: `Near ${town}` };
+    }
+    if (active !== next) {
+      localSheet.setPlace(active);
+      forecastSheet.setPlace(active);
+      showPlaceName();
+    }
+  }
+  refreshConditions(); // also refreshes alerts once the nearby stations are known
+  refreshAlerts();
+  refreshOutlook();
+}
+
+const locator = createLocator(map, $<HTMLButtonElement>("locate"), say, {
+  // While the pin is on, the place follows the phone; refetch only after a meaningful move.
+  onFix(lat, lon) {
+    if (following && !movedEnough(active, { lat, lon })) return;
+    following = true;
+    setActivePlace({ id: GPS_ID, name: "Current location", lat, lon }, false);
+  },
+  onOff() {
+    if (!following) return;
+    following = false;
+    setActivePlace(chosenPlace(places), false);
+    say(`Location off. Showing ${chosenPlace(places).name}.`);
+  },
+});
+
+/** Show the chosen (non-GPS) place, turning off phone-following if it was on. */
+function showChosen() {
+  following = false;
+  locator.turnOff();
+  setActivePlace(chosenPlace(places), true);
+}
+
+const placesSheet = createPlacesSheet($("places"), {
+  followMe: () => locator.turnOn(),
+  choose(id) { places = { ...places, activeId: id }; savePlaces(); showChosen(); },
+  add(place) { places = addPlace(places, { ...place, id: `p${Date.now().toString(36)}` }); savePlaces(); showChosen(); },
+  addMapCentre() {
+    const c = map.containerPointToLatLng(focusPoint(map));
+    places = addPlace(places, { id: `p${Date.now().toString(36)}`, name: `Map point ${c.lat.toFixed(2)}, ${c.lng.toFixed(2)}`, lat: c.lat, lon: c.lng });
+    savePlaces();
+    showChosen();
+  },
+  remove(id) {
+    const wasShown = !following && active.id === id;
+    places = removePlace(places, id);
+    savePlaces();
+    if (wasShown) showChosen(); else showPlaceName();
+  },
+});
+placeBtn.addEventListener("click", () => { stop(); placesSheet.open(); });
+
+// Start with the chosen place. If the pin was on last time, the first fix will take over.
+setActivePlace(active, false);

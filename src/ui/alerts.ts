@@ -1,5 +1,5 @@
 import type { AlertLevel, WxAlert } from "../data/alerts";
-import { formatCentral } from "../lib/time";
+import { formatTime } from "../lib/time";
 import { createSheetFrame, el } from "./sheet";
 
 // Status colors are reserved for alert levels and always appear with an icon and a label.
@@ -12,8 +12,8 @@ export const LEVEL_STYLE: Record<AlertLevel, { label: string; icon: string; colo
 
 /** "until 8:00 PM CST", or "from Sun 5:00 AM CST until Sun 11:00 AM CST" for one that has not begun. */
 export function timingText(a: WxAlert, now: Date): string {
-  const until = a.ends ? `until ${formatCentral(a.ends, now)}` : "until further notice";
-  return a.onset && a.onset.getTime() > now.getTime() ? `from ${formatCentral(a.onset, now)} ${until}` : until;
+  const until = a.ends ? `until ${formatTime(a.ends, now)}` : "until further notice";
+  return a.onset && a.onset.getTime() > now.getTime() ? `from ${formatTime(a.onset, now)} ${until}` : until;
 }
 
 export interface AlertState {
@@ -24,12 +24,13 @@ export interface AlertState {
 }
 
 /** Banner for alerts at the home point, plus a sheet listing everything in the region. */
-export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElement, sheetRoot: HTMLElement, regionName: string, placeName: string) {
+export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElement, sheetRoot: HTMLElement) {
+  let placeName = "", regionName = "";
   let state: AlertState = { here: [], region: [], failed: false, updated: null };
   let focusId: string | null = null;
 
   const frame = createSheetFrame(sheetRoot, {
-    title: "Alerts", sub: `${placeName} and ${regionName}`, ranges: [],
+    title: "Alerts", sub: "", ranges: [],
     onRange: () => {}, onOpen: () => renderSheet(), onResize: () => {},
   });
   const list = el("div", "a-list");
@@ -66,8 +67,8 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
   function renderSheet() {
     const now = new Date();
     frame.status.textContent = state.failed
-      ? `Alert update failed${state.updated ? ` · last checked ${formatCentral(state.updated, now)}` : ""}. Alerts may be missing.`
-      : state.updated ? `Checked ${formatCentral(state.updated, now)}` : "Checking…";
+      ? `Alert update failed${state.updated ? ` · last checked ${formatTime(state.updated, now)}` : ""}. Alerts may be missing.`
+      : state.updated ? `Checked ${formatTime(state.updated, now)}` : "Checking…";
     frame.status.classList.toggle("error", state.failed);
     list.replaceChildren();
     const hereIds = new Set(state.here.map((a) => a.id));
@@ -78,8 +79,8 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
       for (const a of alerts) list.append(card(a, now));
     };
     const none = state.failed ? "Could not be checked." : "None in effect.";
-    section(`At ${placeName}`, state.here, none);
-    section(`Elsewhere in ${regionName}`, elsewhere, none);
+    section(`At ${placeName}`, state.here, state.updated || state.failed ? none : "Checking…");
+    section(regionName ? `Elsewhere in ${regionName}` : "Elsewhere nearby", elsewhere, state.updated || state.failed ? none : "Checking…");
     if (focusId) list.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`)?.scrollIntoView({ block: "start" });
   }
 
@@ -119,6 +120,13 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
 
   return {
     open,
+    /** Name the place and region the alerts are for (region is a list of state codes). */
+    setPlace(place: string, region: string) {
+      placeName = place;
+      regionName = region;
+      frame.setSub(region ? `${place} and ${region}` : place);
+      if (frame.isOpen()) renderSheet();
+    },
     update(next: AlertState) {
       state = next;
       renderBanner();

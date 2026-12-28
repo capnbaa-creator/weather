@@ -1,6 +1,6 @@
 import type { DayOutlook } from "../data/outlook";
 import { describeWeather, type WeatherIcon } from "../lib/wmo";
-import { DISPLAY_ZONE } from "../lib/time";
+import { weekdayName } from "../lib/time";
 import { el } from "./sheet";
 
 const SUN = "#ffd166", CLOUD = "#c3ccd6", DROP = "#6fb1ff", ICE = "#b9e3ff";
@@ -21,11 +21,10 @@ const ICONS: Record<WeatherIcon, string> = {
   unknown: `<path d="M6 12h12" stroke="${CLOUD}" stroke-width="1.8" stroke-linecap="round"/>`,
 };
 
-const weekday = new Intl.DateTimeFormat("en-US", { timeZone: DISPLAY_ZONE, weekday: "short" });
 const deg = (v: number | null) => (v === null ? "–" : `${Math.round(v)}°`);
 
 export function dayLabel(d: DayOutlook, index: number): string {
-  return index === 0 ? "Today" : weekday.format(new Date(d.start * 1000));
+  return index === 0 ? "Today" : weekdayName(new Date(d.start * 1000));
 }
 
 /** At-a-glance tiles for today and the next few days. The whole strip is one button. */

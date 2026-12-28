@@ -1,15 +1,10 @@
 import L from "leaflet";
 import { focusY } from "../lib/locate";
 
-// Default view: Memphis / Southaven (TN-MS-AR tri-state). Zoom 4 shows the continental US.
-const HOME: L.LatLngTuple = [35.07, -90.03];
+// Zoom 7 is a regional view; zoom 4 shows the continental US.
 
-export const HOME_POINT = { lat: HOME[0], lon: HOME[1] };
-/** States whose alerts are listed and drawn; tied to the home point for now. */
-export const HOME_STATES = ["TN", "MS", "AR"];
-
-export function createMap(el: HTMLElement): L.Map {
-  const map = L.map(el, { center: HOME, zoom: 7, minZoom: 4, maxZoom: 14, zoomControl: false });
+export function createMap(el: HTMLElement, centre: L.LatLngTuple): L.Map {
+  const map = L.map(el, { center: centre, zoom: 7, minZoom: 4, maxZoom: 14, zoomControl: false });
   L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPosition("bottomleft").setPrefix(false);
 

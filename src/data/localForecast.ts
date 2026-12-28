@@ -1,3 +1,4 @@
+import { HOME_ZONE } from "../lib/time";
 import { mbToInHg } from "../lib/units";
 
 type Column = (number | null)[];
@@ -31,13 +32,13 @@ const VARS = {
 } as const;
 type Key = keyof typeof VARS;
 
-export function localForecastUrl(lat: number, lon: number): string {
+export function localForecastUrl(lat: number, lon: number, tz = HOME_ZONE): string {
   const base = (["temp", "precip", "wind", "gust", "pressure"] as Key[]).map((k) => VARS[k].name).join(",");
   const q = new URLSearchParams({
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
     minutely_15: base, hourly: `${base},${VARS.chance.name}`, daily: "sunrise,sunset",
     forecast_minutely_15: "97", forecast_hours: "169", past_days: "1", forecast_days: "8",
-    timeformat: "unixtime", timezone: "America/Chicago",
+    timeformat: "unixtime", timezone: tz,
     precipitation_unit: "inch", wind_speed_unit: "mph", temperature_unit: "fahrenheit",
   });
   return `https://api.open-meteo.com/v1/forecast?${q}`;
@@ -68,8 +69,8 @@ export function parseLocalForecast(json: unknown): LocalForecast {
   return { fine: parseSeries(j.minutely_15, j.minutely_15_units, 900), hourly: parseSeries(j.hourly, j.hourly_units, 3600), sun };
 }
 
-export async function fetchLocalForecast(lat: number, lon: number): Promise<LocalForecast> {
-  const res = await fetch(localForecastUrl(lat, lon));
+export async function fetchLocalForecast(lat: number, lon: number, tz?: string): Promise<LocalForecast> {
+  const res = await fetch(localForecastUrl(lat, lon, tz));
   const json = await res.json().catch(() => null);
   if (!res.ok || !json) throw new Error(json?.reason ?? `Open-Meteo returned ${res.status}`);
   return parseLocalForecast(json);

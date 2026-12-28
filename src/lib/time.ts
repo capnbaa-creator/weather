@@ -1,6 +1,18 @@
-// All radar timestamps are UTC. Display is always US Central, labelled with its zone.
+// All data timestamps are UTC. Display follows the time zone of the place being viewed,
+// always labelled with its abbreviation (CST, EST, ...).
 
-export const DISPLAY_ZONE = "America/Chicago";
+export const HOME_ZONE = "America/Chicago";
+let zone = HOME_ZONE;
+
+export const displayZone = () => zone;
+
+/** Switch the display zone to an IANA name. Returns false, changing nothing, if the name is not valid. */
+export function setDisplayZone(tz: string | null | undefined): boolean {
+  if (!tz) return false;
+  try { new Intl.DateTimeFormat("en-US", { timeZone: tz }); } catch { return false; }
+  zone = tz;
+  return true;
+}
 
 /** Format a Date as the UTC stamp Mesonet uses in layer names: YYYYMMDDHHMM. */
 export function mesonetStamp(d: Date): string {
@@ -28,26 +40,30 @@ export function floorTo5Min(d: Date): Date {
   return new Date(Math.floor(d.getTime() / step) * step);
 }
 
-const centralDay = new Intl.DateTimeFormat("en-CA", {
-  timeZone: DISPLAY_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
-});
+const dayKey = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 
-/** True if two instants fall on the same Central calendar day. */
-export function sameCentralDay(a: Date, b: Date): boolean {
-  return centralDay.format(a) === centralDay.format(b);
+/** True if two instants fall on the same calendar day in the display zone. */
+export function sameLocalDay(a: Date, b: Date): boolean {
+  return dayKey(a) === dayKey(b);
 }
 
 /**
- * e.g. "3:45 PM CST" — always Central, with the zone abbreviation.
- * If `relativeTo` is given and falls on a different Central calendar day,
+ * e.g. "3:45 PM CST": the display zone's time, with the zone abbreviation.
+ * If `relativeTo` is given and falls on a different calendar day there,
  * the weekday is added ("Sat 9:15 AM CST") so tomorrow is never mistaken for today.
  */
-export function formatCentral(d: Date, relativeTo?: Date): string {
-  const otherDay = relativeTo !== undefined && !sameCentralDay(d, relativeTo);
+export function formatTime(d: Date, relativeTo?: Date): string {
+  const otherDay = relativeTo !== undefined && !sameLocalDay(d, relativeTo);
   return new Intl.DateTimeFormat("en-US", {
-    timeZone: DISPLAY_ZONE, hour: "numeric", minute: "2-digit", timeZoneName: "short",
+    timeZone: zone, hour: "numeric", minute: "2-digit", timeZoneName: "short",
     ...(otherDay ? { weekday: "short" } : {}),
   }).format(d).replace(",", "");
+}
+
+/** Short weekday name ("Mon") in the display zone. */
+export function weekdayName(d: Date): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short" }).format(d);
 }
 
 /** Whole minutes between a frame time and now (never negative). */

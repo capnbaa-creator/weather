@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { localForecastUrl, parseLocalForecast } from "../src/data/localForecast";
 import { nightBands, precipOnset, totalBetween, totalOver } from "../src/lib/forecast";
-import { formatCentral } from "../src/lib/time";
+import { formatTime } from "../src/lib/time";
 import fixture from "./fixtures/openmeteo_local.json";
 
 const iso = (s: number) => new Date(s * 1000).toISOString().slice(0, 16) + "Z";
@@ -42,8 +42,8 @@ describe("parseLocalForecast (saved response)", () => {
   });
   it("reads sunrise and sunset as true instants (7:06 AM and 4:55 PM Central on Dec 27)", () => {
     const day = f.sun.find((d) => iso(d.rise).startsWith("2026-12-27"))!;
-    expect(formatCentral(new Date(day.rise * 1000))).toBe("7:06 AM CST");
-    expect(formatCentral(new Date(day.set * 1000))).toBe("4:55 PM CST");
+    expect(formatTime(new Date(day.rise * 1000))).toBe("7:06 AM CST");
+    expect(formatTime(new Date(day.set * 1000))).toBe("4:55 PM CST");
     expect(f.sun).toHaveLength(9);
   });
 });

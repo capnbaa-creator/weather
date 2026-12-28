@@ -1,7 +1,7 @@
 import type { Station } from "../data/nws";
 import type { Observation } from "../data/observations";
 import { pressureTrend } from "../lib/pressure";
-import { ageMinutes, formatCentral, formatOffset } from "../lib/time";
+import { ageMinutes, formatTime, formatOffset } from "../lib/time";
 import { compass16 } from "../lib/units";
 
 /** Arrow glyph that points the way the wind is blowing TOWARD. */
@@ -52,7 +52,7 @@ export function renderConditions(el: HTMLElement, station: Station | null, histo
   // Airport stations normally report at least hourly; flag anything older than 90 minutes.
   el.classList.toggle("stale", failed || ageMinutes(latest.time, now) > 90);
   el.innerHTML =
-    `<div class="c-head">${station.id} · ${formatCentral(latest.time, now)}</div>` +
+    `<div class="c-head">${station.id} · ${formatTime(latest.time, now)}</div>` +
     `<div class="c-age">${formatOffset(latest.time, now)}${failed ? " · update failed" : ""}</div>` + rows.join("");
   el.title = station.name;
 }
