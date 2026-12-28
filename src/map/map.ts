@@ -39,10 +39,12 @@ export function createStreetsLayer(map: L.Map) {
 
 /** Pixels of the map covered by the alert banner (top) and the forecast strip and timeline (bottom). */
 export function coveredInsets(): { top: number; bottom: number } {
-  const banner = document.getElementById("alert-banner"), bottom = document.getElementById("bottom");
+  // Measured from the forecast strip, not the row above it: that row holds only the round button and
+  // passing messages, and a long message must not shift where the crosshair sits.
+  const banner = document.getElementById("alert-banner"), strip = document.getElementById("outlook");
   return {
     top: banner && !banner.hidden ? banner.offsetHeight : 0,
-    bottom: bottom ? window.innerHeight - bottom.getBoundingClientRect().top : 0,
+    bottom: strip ? window.innerHeight - strip.getBoundingClientRect().top : 0,
   };
 }
 

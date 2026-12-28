@@ -1,19 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { focusY, locateErrorText, nextAction, visibleCentreY } from "../src/lib/locate";
+import { aimAction, focusY, locateErrorText, visibleCentreY } from "../src/lib/locate";
 
-describe("nextAction (my-location button)", () => {
-  it("starts when off, whatever else is true", () => {
-    expect(nextAction(false, false, false)).toBe("start");
-    expect(nextAction(false, true, true)).toBe("start");
+describe("aimAction (crosshair button)", () => {
+  it("sets the place to the crosshair once the map has been moved away from the current place", () => {
+    expect(aimAction(31)).toBe("set");
+    expect(aimAction(400)).toBe("set");
+    expect(aimAction(Infinity)).toBe("set");
   });
-  it("recentres when on with a fix and the map has been moved away", () => {
-    expect(nextAction(true, true, false)).toBe("recenter");
-  });
-  it("turns off when already centred on the pin", () => {
-    expect(nextAction(true, true, true)).toBe("stop");
-  });
-  it("turns off when still searching, so a stuck search can be cancelled", () => {
-    expect(nextAction(true, false, false)).toBe("stop");
+  it("returns to the phone's position when the crosshair is still on the current place", () => {
+    expect(aimAction(0)).toBe("return");
+    expect(aimAction(30)).toBe("return");
   });
 });
 

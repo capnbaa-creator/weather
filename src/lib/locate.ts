@@ -1,14 +1,14 @@
-// Decision logic for the "my location" button, kept separate from the map so it can be tested.
+// Decision logic for the location controls, kept separate from the map so it can be tested.
 
-export type LocateAction = "start" | "recenter" | "stop";
+export type AimAction = "set" | "return";
 
 /**
- * Off: start. On but looking elsewhere: bring the pin back to the centre.
- * On and already centred on the pin: turn it off.
+ * What the crosshair button does. `offsetPx` is how far, on screen, the crosshair is from the
+ * place currently shown. Moved away: make the spot under the crosshair the place.
+ * Still on the current place: go back to the phone's own position.
  */
-export function nextAction(on: boolean, hasFix: boolean, centred: boolean): LocateAction {
-  if (!on) return "start";
-  return hasFix && !centred ? "recenter" : "stop";
+export function aimAction(offsetPx: number, tolerancePx = 30): AimAction {
+  return offsetPx > tolerancePx ? "set" : "return";
 }
 
 export type PermissionHint = "granted" | "denied" | "prompt" | "unknown";

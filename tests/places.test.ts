@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { addPlace, chosenPlace, distanceKm, HOME, loadPlaces, MAX_SAVED, movedEnough, parseSearch, removePlace, renamePlace, resultLabel, searchUrl, type Place } from "../src/lib/places";
+import { distanceKm, HOME, movedEnough, parseSearch, resultLabel, searchUrl, tidyTown, type Place } from "../src/lib/places";
 import { fromToday, outlookUrl } from "../src/data/outlook";
 import { localForecastUrl } from "../src/data/localForecast";
 import { displayZone, formatTime, sameLocalDay, setDisplayZone, weekdayName } from "../src/lib/time";
 import geocode from "./fixtures/geocode_nashville.json";
 
 const nashville: Place = { id: "p1", name: "Nashville, Tennessee", lat: 36.16589, lon: -86.78444, tz: "America/Chicago" };
-const nyc: Place = { id: "p2", name: "New York, New York", lat: 40.7128, lon: -74.006, tz: "America/New_York" };
 
 describe("distance", () => {
   it("measures Memphis to Nashville as about 320 km", () => {
@@ -18,58 +17,6 @@ describe("distance", () => {
     expect(movedEnough(null, HOME)).toBe(true);
     expect(movedEnough(HOME, { lat: HOME.lat + 0.05, lon: HOME.lon })).toBe(false); // ~5.6 km
     expect(movedEnough(HOME, { lat: HOME.lat + 0.08, lon: HOME.lon })).toBe(true);  // ~8.9 km
-  });
-});
-
-describe("saved places", () => {
-  const empty = loadPlaces(null);
-  it("starts at home with nothing saved", () => {
-    expect(empty).toEqual({ saved: [], activeId: "home" });
-    expect(chosenPlace(empty)).toBe(HOME);
-  });
-  it("adds a place and makes it the chosen one", () => {
-    const s = addPlace(empty, nashville);
-    expect(s.saved).toEqual([nashville]);
-    expect(chosenPlace(s)).toEqual(nashville);
-  });
-  it("reuses an existing entry within 1 km instead of adding a duplicate", () => {
-    const s = addPlace(addPlace(empty, nashville), nyc);
-    const again = addPlace(s, { ...nashville, id: "p9", lat: nashville.lat + 0.005 });
-    expect(again.saved).toHaveLength(2);
-    expect(again.activeId).toBe("p1");
-  });
-  it("treats a place at home as home", () => {
-    const s = addPlace(addPlace(empty, nyc), { id: "p9", name: "Southaven-ish", lat: HOME.lat + 0.002, lon: HOME.lon });
-    expect(s.saved).toHaveLength(1);
-    expect(s.activeId).toBe("home");
-  });
-  it("drops the oldest past the cap", () => {
-    let s = empty;
-    for (let i = 0; i < MAX_SAVED + 2; i++) s = addPlace(s, { id: `q${i}`, name: `P${i}`, lat: 30 + i * 0.5, lon: -95 });
-    expect(s.saved).toHaveLength(MAX_SAVED);
-    expect(s.saved[0].id).toBe("q2");
-    expect(s.activeId).toBe(`q${MAX_SAVED + 1}`);
-  });
-  it("falls back to home when the chosen place is removed, and leaves the choice alone otherwise", () => {
-    const s = addPlace(addPlace(empty, nashville), nyc);
-    expect(removePlace(s, "p2")).toEqual({ saved: [nashville], activeId: "home" });
-    expect(removePlace(s, "p1").activeId).toBe("p2");
-  });
-  it("renames in place", () => {
-    expect(renamePlace(addPlace(empty, nashville), "p1", "Near Nashville, TN").saved[0].name).toBe("Near Nashville, TN");
-  });
-});
-
-describe("loadPlaces", () => {
-  it("round-trips saved state", () => {
-    const s = addPlace(addPlace(loadPlaces(null), nashville), nyc);
-    expect(loadPlaces(JSON.stringify(s))).toEqual(s);
-  });
-  it("never throws on damaged storage, and discards bad entries", () => {
-    for (const raw of ["", "not json", "[]", "5", '{"saved":"x"}']) expect(loadPlaces(raw)).toEqual({ saved: [], activeId: "home" });
-    const messy = { activeId: "ghost", saved: [nashville, { id: "home", name: "Fake home", lat: 1, lon: 1 }, { id: "gps", name: "x", lat: 1, lon: 1 },
-      { id: "p3", name: "", lat: 1, lon: 1 }, { id: "p4", name: "Off the map", lat: 123, lon: 1 }, { id: "p5", name: "No coords" }, null] };
-    expect(loadPlaces(JSON.stringify(messy))).toEqual({ saved: [nashville], activeId: "home" });
   });
 });
 
@@ -137,5 +84,21 @@ describe("display time zone", () => {
     expect(new URL(outlookUrl(40.7, -74, "America/New_York")).searchParams.get("timezone")).toBe("America/New_York");
     expect(new URL(localForecastUrl(40.7, -74, "America/New_York")).searchParams.get("timezone")).toBe("America/New_York");
     expect(new URL(outlookUrl(35, -90)).searchParams.get("timezone")).toBe("America/Chicago");
+  });
+});
+
+describe("tidyTown", () => {
+  it("shortens census-style names of consolidated cities", () => {
+    expect(tidyTown("Nashville-Davidson metropolitan government (balance)")).toBe("Nashville");
+    expect(tidyTown("Louisville/Jefferson County metro government (balance)")).toBe("Louisville");
+    expect(tidyTown("Athens-Clarke County unified government (balance)")).toBe("Athens");
+    expect(tidyTown("Lexington-Fayette urban county")).toBe("Lexington");
+  });
+  it("leaves ordinary names alone, including hyphenated ones", () => {
+    for (const name of ["Memphis", "Winston-Salem", "Wilkes-Barre", "St. Louis", "Hustonville"]) expect(tidyTown(name)).toBe(name);
+  });
+  it("drops a parenthetical but never returns an empty name", () => {
+    expect(tidyTown("Indianapolis city (balance)")).toBe("Indianapolis city");
+    expect(tidyTown("(balance)")).toBe("(balance)");
   });
 });

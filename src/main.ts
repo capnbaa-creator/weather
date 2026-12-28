@@ -10,7 +10,8 @@ import { fetchAreaAlerts, fetchPointAlerts } from "./data/alerts";
 import { createAlertsUi, type AlertState } from "./ui/alerts";
 import { createWindLayer } from "./map/wind";
 import { fetchPointInfo, fetchStations, regionStates, type PointInfo, type Station } from "./data/nws";
-import { addPlace, chosenPlace, GPS_ID, loadPlaces, movedEnough, removePlace, renamePlace, type Place } from "./lib/places";
+import { GPS_ID, HOME, movedEnough, PICK_ID, tidyTown, type Place } from "./lib/places";
+import { aimAction } from "./lib/locate";
 import { createPlacesSheet } from "./ui/places";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
 import { renderConditions } from "./ui/conditions";
@@ -29,19 +30,17 @@ const playBtn = $<HTMLButtonElement>("play"), nowBtn = $<HTMLButtonElement>("now
 const scrub = $<HTMLInputElement>("scrub");
 
 // ---- The place being shown ----
-// Everything local (conditions, alerts, forecast, day tiles) follows `active`. It is the phone's
-// position while the location pin is on, otherwise the chosen place (home or a saved place).
+// Everything local (conditions, alerts, forecast, day tiles) follows `active`. The app opens on the
+// phone's position and follows it; the crosshair button or a search can point it somewhere else.
+// Nothing about places is stored: remove what earlier versions kept.
 
-const PLACES_KEY = "weather.places.v1";
-let places = loadPlaces((() => { try { return localStorage.getItem(PLACES_KEY); } catch { return null; } })());
-let active: Place = chosenPlace(places);
+try { localStorage.removeItem("weather.places.v1"); localStorage.removeItem("weather.locate.v1"); } catch { /* storage unavailable */ }
+let active: Place | null = null;   // null until the phone's position is known, or known to be unavailable
 let info: PointInfo | null = null; // NWS's description of `active`, once known
-let following = false;
+let following = true;              // `active` tracks the phone
 let placeSeq = 0;
-setDisplayZone(active.tz);
-const savePlaces = () => { try { localStorage.setItem(PLACES_KEY, JSON.stringify(places)); } catch { /* not persisted */ } };
 
-const map = createMap($("map"), [active.lat, active.lon]);
+const map = createMap($("map"), [HOME.lat, HOME.lon]);
 const player = createRadarPlayer(map);
 
 let frames: Frame[] = [];
@@ -165,6 +164,7 @@ async function refreshConditions() {
   const seq = ++conditionsSeq;
   renderLocal();
   try {
+    if (!active) return;
     if (!stations.length) {
       const place = active;
       info ??= await fetchPointInfo(place.lat, place.lon); // retried here if the first lookup failed
@@ -201,12 +201,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 
 // ---- Forecast model comparison ----
 
-const forecastSheet = createForecastSheet($("forecast"), active);
+const forecastSheet = createForecastSheet($("forecast"), HOME);
 $("open-forecast").addEventListener("click", () => { stop(); forecastSheet.open(); });
 
 // ---- Local forecast ----
 
-const localSheet = createLocalSheet($("local"), active);
+const localSheet = createLocalSheet($("local"), HOME);
 $("open-local").addEventListener("click", () => { stop(); localSheet.open(); });
 
 // ---- Alerts ----
@@ -216,6 +216,7 @@ const alertLayer = createAlertLayer(map, (id) => { stop(); alertsUi.open(id); })
 let alertState: AlertState = { here: [], region: [], failed: false, updated: null };
 
 async function refreshAlerts() {
+  if (!active) return;
   const place = active, states = regionStates(info, stations);
   alertsUi.setPlace(place.name, states.join(", "));
   try {
@@ -305,11 +306,12 @@ let outlookDays: DayOutlook[] = [];
 let outlookFetchedAt = 0;
 
 async function refreshOutlook() {
-  if (Date.now() - outlookFetchedAt < 30 * 60_000) {
+  if (active && Date.now() - outlookFetchedAt < 30 * 60_000) {
     renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "ready"); // "Today" still moves on at midnight
     return;
   }
   if (!outlookDays.length) renderOutlook(outlookEl, [], "loading");
+  if (!active) return;
   const place = active;
   try {
     const got = await fetchOutlook(place.lat, place.lon, displayZone());
@@ -332,25 +334,36 @@ let homeFramed = false;
 map.once("movestart", () => { homeFramed = true; }); // any movement after this is the user's (or the locator's)
 new ResizeObserver(([entry]) => {
   document.body.style.setProperty("--bottom", `${Math.ceil(entry.contentRect.height)}px`);
-  // On opening, put the place in the middle of the uncovered map, not behind the forecast strip.
-  if (!homeFramed) { focusOn(map, [active.lat, active.lon], map.getZoom(), false); homeFramed = true; }
+  placeAim();
+  // On opening, frame the map around the uncovered area, not behind the forecast strip.
+  if (!homeFramed) { focusOn(map, active ? [active.lat, active.lon] : [HOME.lat, HOME.lon], map.getZoom(), false); homeFramed = true; }
 }).observe($("bottom"));
 
 // ---- My location ----
 
 const toast = $("toast");
 let toastTimer: number | undefined;
-function say(text: string) {
+function say(text: string, ms = 20_000) {
   toast.textContent = text;
   toast.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => { toast.hidden = true; }, 20_000);
+  toastTimer = window.setTimeout(() => { toast.hidden = true; }, ms);
 }
+const hush = () => { clearTimeout(toastTimer); toast.hidden = true; };
 toast.addEventListener("click", () => { toast.hidden = true; });
 
 // ---- Places: switching what `active` is ----
 
-const placeBtn = $<HTMLButtonElement>("place");
+const placeBtn = $<HTMLButtonElement>("place"), aimBtn = $<HTMLButtonElement>("locate"), aim = $("aim");
+
+/** Keep the on-screen crosshair at the centre of the viewing area. */
+function placeAim() {
+  const p = focusPoint(map);
+  aim.style.left = `${p.x}px`;
+  aim.style.top = `${p.y}px`;
+}
+map.on("resize", placeAim);
+new MutationObserver(placeAim).observe(document.body, { attributes: true, attributeFilter: ["style"] }); // alert banner height
 
 /** Redraw everything that shows a clock time, after the display time zone changes. */
 function rerenderTimes() {
@@ -362,9 +375,13 @@ function rerenderTimes() {
 }
 
 function showPlaceName() {
-  placeBtn.textContent = `${following ? "⌖ " : ""}${active.name}`;
-  placeBtn.setAttribute("aria-label", `Place: ${active.name}. Tap to change.`);
-  placesSheet.update(places, following, active.name);
+  const name = active ? active.name : "Finding your location…";
+  const onPhone = active?.id === GPS_ID;
+  placeBtn.textContent = `${onPhone ? "⌖ " : ""}${name}`;
+  placeBtn.setAttribute("aria-label", `Place: ${name}. Tap to change.`);
+  aimBtn.classList.toggle("on", onPhone);
+  aimBtn.classList.toggle("seeking", !active);
+  placesSheet.update(active?.id ?? "", name);
 }
 
 /** Make `next` the place shown everywhere, clearing the previous place's data first so none of it lingers. */
@@ -400,15 +417,10 @@ async function setActivePlace(next: Place, recentre: boolean) {
       localSheet.setPlace(active);
       rerenderTimes();
     }
-    // Name places that were created from coordinates alone.
-    const town = info.city ? `${info.city}${info.state ? `, ${info.state}` : ""}` : null;
-    if (town && active.id === GPS_ID) active = { ...active, name: `Near ${town}` };
-    else if (town && active.name.startsWith("Map point")) {
-      places = renamePlace(places, active.id, `Near ${town}`);
-      savePlaces();
-      active = { ...active, name: `Near ${town}` };
-    }
-    if (active !== next) {
+    // Name places that came from coordinates alone (the phone, or a spot picked on the map).
+    const town = info.city ? `${tidyTown(info.city)}${info.state ? `, ${info.state}` : ""}` : null;
+    if (town && (next.id === GPS_ID || next.name.startsWith("Map point"))) {
+      active = { ...next, name: `Near ${town}` };
       localSheet.setPlace(active);
       forecastSheet.setPlace(active);
       showPlaceName();
@@ -419,46 +431,61 @@ async function setActivePlace(next: Place, recentre: boolean) {
   refreshOutlook();
 }
 
-const locator = createLocator(map, $<HTMLButtonElement>("locate"), say, {
-  // While the pin is on, the place follows the phone; refetch only after a meaningful move.
+const gpsPlace = (lat: number, lon: number): Place => ({ id: GPS_ID, name: "Current location", lat, lon });
+let firstFix = true;
+
+const locator = createLocator(map, say, {
   onFix(lat, lon) {
-    if (following && !movedEnough(active, { lat, lon })) return;
-    following = true;
-    setActivePlace({ id: GPS_ID, name: "Current location", lat, lon }, false);
+    const opening = firstFix;
+    firstFix = false;
+    if (!following) return;                                       // a picked spot stays until the user returns
+    if (active?.id === GPS_ID && !movedEnough(active, { lat, lon })) return; // refetch only after a meaningful move
+    if (opening || !active) focusOn(map, [lat, lon], map.getZoom(), false); // open on the phone's position, at the current zoom
+    setActivePlace(gpsPlace(lat, lon), false);
   },
-  onOff() {
-    if (!following) return;
+  // No position: fall back to home so the app is still useful, and say so.
+  onUnavailable() {
+    if (active) return;
     following = false;
-    setActivePlace(chosenPlace(places), false);
-    say(`Location off. Showing ${chosenPlace(places).name}.`);
+    setActivePlace(HOME, true);
   },
 });
 
-/** Show the chosen (non-GPS) place, turning off phone-following if it was on. */
-function showChosen() {
-  following = false;
-  locator.turnOff();
-  setActivePlace(chosenPlace(places), true);
+/** Go back to the phone's own position and follow it. */
+function returnToPhone() {
+  const fix = locator.fix();
+  following = true;
+  hush();
+  if (!fix) { locator.retry(); say("Finding your location…", 6000); return; }
+  // Already showing this spot: just bring it back to the crosshair, without refetching.
+  if (active?.id === GPS_ID && !movedEnough(active, { lat: fix.lat, lon: fix.lng })) { focusOn(map, fix); return; }
+  setActivePlace(gpsPlace(fix.lat, fix.lng), true);
 }
 
+/** Point the app at a fixed spot (from the crosshair or a search); it stays until the user returns. */
+function pickPlace(place: Omit<Place, "id">, recentre: boolean) {
+  following = false;
+  setActivePlace({ ...place, id: PICK_ID }, recentre);
+}
+
+// Crosshair button: moved the map away -> that spot becomes the place. Not moved -> back to the phone.
+aimBtn.addEventListener("click", () => {
+  const target = focusPoint(map);
+  const offset = active ? map.latLngToContainerPoint([active.lat, active.lon]).distanceTo(target) : Infinity;
+  if (active && aimAction(offset) === "return") { returnToPhone(); return; }
+  const c = map.containerPointToLatLng(target);
+  pickPlace({ name: `Map point ${c.lat.toFixed(2)}, ${c.lng.toFixed(2)}`, lat: c.lat, lon: c.lng }, false);
+  say("Location set to the crosshair. Tap again to return to your position.", 7000);
+});
+
 const placesSheet = createPlacesSheet($("places"), {
-  followMe: () => locator.turnOn(),
-  choose(id) { places = { ...places, activeId: id }; savePlaces(); showChosen(); },
-  add(place) { places = addPlace(places, { ...place, id: `p${Date.now().toString(36)}` }); savePlaces(); showChosen(); },
-  addMapCentre() {
-    const c = map.containerPointToLatLng(focusPoint(map));
-    places = addPlace(places, { id: `p${Date.now().toString(36)}`, name: `Map point ${c.lat.toFixed(2)}, ${c.lng.toFixed(2)}`, lat: c.lat, lon: c.lng });
-    savePlaces();
-    showChosen();
-  },
-  remove(id) {
-    const wasShown = !following && active.id === id;
-    places = removePlace(places, id);
-    savePlaces();
-    if (wasShown) showChosen(); else showPlaceName();
-  },
+  currentLocation: returnToPhone,
+  home: () => pickPlace({ name: HOME.name, lat: HOME.lat, lon: HOME.lon, tz: HOME.tz }, true),
+  pick: (place) => { hush(); pickPlace(place, true); },
 });
 placeBtn.addEventListener("click", () => { stop(); placesSheet.open(); });
 
-// Start with the chosen place. If the pin was on last time, the first fix will take over.
-setActivePlace(active, false);
+showPlaceName();
+renderOutlook(outlookEl, [], "loading");
+// If no position arrives soon after opening, start from home rather than leaving the panels empty.
+window.setTimeout(() => { if (!active) { following = true; setActivePlace(HOME, false); say("Still finding your location. Showing Memphis / Southaven until it is found."); } }, 8000);

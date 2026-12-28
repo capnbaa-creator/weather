@@ -264,3 +264,6 @@ body.sheet-open { overflow: hidden; }
 .p-result { width: 100%; margin-bottom: 6px; }
 .p-msg { margin: 6px 2px; font-size: 13px; color: #9aa6b2; }
 .p-action { width: 100%; min-height: 46px; margin-top: 4px; border: 1px solid #3d4854; border-radius: 10px; background: transparent; color: #e8edf2; font: inherit; }
+
+/* ---- Crosshair marking the centre of the viewing area ---- */
+#aim { position: absolute; z-index: 900; left: 50%; top: 35%; width: 48px; height: 48px; transform: translate(-50%, -50%); pointer-events: none; }

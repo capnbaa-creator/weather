@@ -8,6 +8,7 @@
   </head>
   <body>
     <div id="map"></div>
+    <div id="aim" aria-hidden="true"><svg viewBox="0 0 48 48" width="48" height="48"><g fill="none" stroke-linecap="round"><path d="M24 4v14M24 30v14M4 24h14M30 24h14" stroke="#0b1016" stroke-width="5" opacity=".7"/><path d="M24 4v14M24 30v14M4 24h14M30 24h14" stroke="#fff" stroke-width="2"/><circle cx="24" cy="24" r="2" fill="#fff" stroke="#0b1016" stroke-width="1"/></g></svg></div>
     <div id="topleft">
       <button id="place" type="button"></button>
       <div id="conditions" role="status"></div>
@@ -27,7 +28,7 @@
     <div id="bottom">
       <div id="bottom-tools">
         <span id="toast" role="status" hidden></span>
-        <button id="locate" type="button" aria-label="Show my location">
+        <button id="locate" type="button" aria-label="Set the place to the crosshair, or return to my location">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>

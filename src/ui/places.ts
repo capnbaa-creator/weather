@@ -1,18 +1,15 @@
-import { HOME, parseSearch, resultLabel, searchUrl, type Place, type PlacesState, type SearchResult } from "../lib/places";
+import { HOME, parseSearch, resultLabel, searchUrl, type Place, type SearchResult } from "../lib/places";
 import { createSheetFrame, el } from "./sheet";
 
 export interface PlacesActions {
-  followMe: () => void;                       // use the phone's position
-  choose: (id: string) => void;               // "home" or a saved place id
-  add: (place: Omit<Place, "id">) => void;    // save and switch to a new place
-  addMapCentre: () => void;
-  remove: (id: string) => void;
+  currentLocation: () => void;                       // back to the phone's position
+  home: () => void;
+  pick: (place: Omit<Place, "id">) => void;          // a search result
 }
 
-/** Sheet for picking the place whose weather is shown: current location, home, saved places, or a search. */
+/** Sheet for jumping to a place: current location, home, or a searched city. Nothing here is saved. */
 export function createPlacesSheet(root: HTMLElement, actions: PlacesActions) {
-  let state: PlacesState = { saved: [], activeId: "home" };
-  let following = false;
+  let activeId = "";
   let results: SearchResult[] | null = null;
   let searchNote = "";
   let searchSeq = 0;
@@ -27,30 +24,20 @@ export function createPlacesSheet(root: HTMLElement, actions: PlacesActions) {
   input.autocomplete = "off";
   input.setAttribute("aria-label", "Search for a place");
   const found = el("div", "p-results");
-  const centre = el("button", "p-action", "Use the centre of the map");
-  centre.type = "button";
-  search.append(el("h3", undefined, "Add a place"), input, found, centre);
-  const foot = el("div", "f-foot", "Radar, alerts, fronts, and station reports cover the United States. Choosing Current location sends your coordinates to Open-Meteo and the National Weather Service to fetch the forecast and alerts. Saved places are stored only on this device.");
+  search.append(el("h3", undefined, "Go to a place"), input, found);
+  const foot = el("div", "f-foot", "You can also move the map so the crosshair is over a spot and tap the crosshair button. Places are not saved: the app opens on your current location each time. Radar, alerts, fronts, and station reports cover the United States. The coordinates of the place shown are sent to Open-Meteo and the National Weather Service to fetch its forecast and alerts.");
   frame.content.append(list, search, foot);
 
-  const pick = (fn: () => void) => () => { fn(); frame.hide(); };
+  const go = (fn: () => void) => () => { fn(); frame.hide(); };
 
-  function row(label: string, note: string, active: boolean, onPick: () => void, onRemove?: () => void): HTMLElement {
+  function row(label: string, note: string, active: boolean, onPick: () => void): HTMLElement {
     const r = el("div", active ? "p-row active" : "p-row");
     const b = el("button", "p-pick");
     b.type = "button";
     b.setAttribute("aria-pressed", String(active));
-    b.append(el("span", "p-name", label));
-    if (note) b.append(el("span", "p-note", note));
-    b.addEventListener("click", pick(onPick));
+    b.append(el("span", "p-name", label), el("span", "p-note", note));
+    b.addEventListener("click", go(onPick));
     r.append(b);
-    if (onRemove) {
-      const x = el("button", "p-remove", "✕");
-      x.type = "button";
-      x.setAttribute("aria-label", `Remove ${label}`);
-      x.addEventListener("click", onRemove);
-      r.append(x);
-    }
     return r;
   }
 
@@ -61,17 +48,16 @@ export function createPlacesSheet(root: HTMLElement, actions: PlacesActions) {
       const b = el("button", "p-result");
       b.type = "button";
       b.append(el("span", "p-name", r.name), el("span", "p-note", r.detail));
-      b.addEventListener("click", pick(() => actions.add({ name: resultLabel(r), lat: r.lat, lon: r.lon, tz: r.tz })));
+      b.addEventListener("click", go(() => actions.pick({ name: resultLabel(r), lat: r.lat, lon: r.lon, tz: r.tz })));
       found.append(b);
     }
   }
 
   function render() {
-    list.replaceChildren();
-    list.append(row("Current location", following ? "Following your phone" : "Follows your phone as you move", following, actions.followMe));
-    list.append(row(HOME.name, "Home", !following && state.activeId === "home", () => actions.choose("home")));
-    for (const p of state.saved)
-      list.append(row(p.name, "", !following && state.activeId === p.id, () => actions.choose(p.id), () => actions.remove(p.id)));
+    list.replaceChildren(
+      row("Current location", "Follows your phone as you move", activeId === "gps", actions.currentLocation),
+      row(HOME.name, "Home", activeId === "home", actions.home),
+    );
     renderResults();
   }
 
@@ -89,7 +75,7 @@ export function createPlacesSheet(root: HTMLElement, actions: PlacesActions) {
     } catch {
       if (seq !== searchSeq) return;
       results = null;
-      searchNote = "Search is unavailable right now. You can still use the centre of the map.";
+      searchNote = "Search is unavailable right now. You can still move the map and tap the crosshair button.";
     }
     renderResults();
   }
@@ -100,14 +86,12 @@ export function createPlacesSheet(root: HTMLElement, actions: PlacesActions) {
     if (q.length < 2) { searchSeq++; results = null; searchNote = ""; renderResults(); return; }
     timer = window.setTimeout(() => runSearch(q), 350);
   });
-  centre.addEventListener("click", pick(actions.addMapCentre));
 
   return {
     open() { input.value = ""; results = null; searchNote = ""; frame.open(); },
-    update(next: PlacesState, isFollowing: boolean, activeName: string) {
-      state = next;
-      following = isFollowing;
-      frame.setSub(`Showing ${activeName}`);
+    update(shownId: string, shownName: string) {
+      activeId = shownId;
+      frame.setSub(`Showing ${shownName}`);
       if (frame.isOpen()) render();
     },
   };
