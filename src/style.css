@@ -202,13 +202,17 @@ body.sheet-open { overflow: hidden; }
 
 /* ---- Outlook strip: today and the next days at a glance ---- */
 #outlook {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
-  padding: 5px; border: 0; border-radius: 12px;
-  background: rgba(16, 21, 28, 0.9); color: #e8edf2; font: inherit; text-align: center;
+  display: flex; gap: 4px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scroll-padding: 0 5px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  padding: 5px; border-radius: 12px; cursor: pointer;
+  background: rgba(16, 21, 28, 0.9); color: #e8edf2; text-align: center;
 }
+#outlook::-webkit-scrollbar { display: none; }
+/* When there are more days than fit, a sliver of the fifth tile shows that the strip scrolls. */
+#outlook.scrolls .o-tile { flex-basis: calc((100% - 16px) / 4.3); }
 #outlook.error { color: #ffb454; }
-.o-msg { grid-column: 1 / -1; padding: 6px 0; font-size: 13px; }
-.o-tile { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0; border-radius: 8px; background: #1a222b; line-height: 1.25; }
+.o-msg { flex: 1; padding: 6px 0; font-size: 13px; }
+.o-tile { flex: 1 0 calc((100% - 12px) / 4); scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 0; border-radius: 8px; background: #1a222b; line-height: 1.25; }
 .o-day { font-size: 12px; font-weight: 600; color: #c3ccd6; }
 .o-icon { height: 26px; }
 .o-temp { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

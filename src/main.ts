@@ -304,7 +304,7 @@ for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));
 
 // ---- Outlook strip ----
 
-const outlookEl = $<HTMLButtonElement>("outlook");
+const outlookEl = $("outlook");
 let outlookDays: DayOutlook[] = [];
 let outlookFetchedAt = 0;
 
@@ -329,6 +329,7 @@ async function refreshOutlook() {
   }
 }
 outlookEl.addEventListener("click", () => { stop(); localSheet.open(); });
+outlookEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); stop(); localSheet.open(); } });
 setInterval(refreshOutlook, 10 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshOutlook(); });
 

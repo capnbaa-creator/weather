@@ -1,6 +1,6 @@
 import type { DayOutlook } from "../data/outlook";
 import { describeWeather, type WeatherIcon } from "../lib/wmo";
-import { weekdayName } from "../lib/time";
+import { dayOfMonth, weekdayName } from "../lib/time";
 import { el } from "./sheet";
 
 const SUN = "#ffd166", CLOUD = "#c3ccd6", DROP = "#6fb1ff", ICE = "#b9e3ff";
@@ -23,13 +23,23 @@ const ICONS: Record<WeatherIcon, string> = {
 
 const deg = (v: number | null) => (v === null ? "–" : `${Math.round(v)}°`);
 
+/** "Today", then weekday with the date ("Tue 29"), so a weekday that appears twice in ten days is unambiguous. */
 export function dayLabel(d: DayOutlook, index: number): string {
-  return index === 0 ? "Today" : weekdayName(new Date(d.start * 1000));
+  if (index === 0) return "Today";
+  const date = new Date(d.start * 1000 + 12 * 3600_000); // midday, clear of any daylight-saving shift at midnight
+  return `${weekdayName(date)} ${dayOfMonth(date)}`;
 }
 
-/** At-a-glance tiles for today and the next few days. The whole strip is one button. */
+/**
+ * At-a-glance tiles for today and the days after. Four fit on screen; the rest scroll sideways.
+ * A refresh of the same days keeps the scroll position; a different first day starts from the left.
+ */
 export function renderOutlook(root: HTMLElement, days: DayOutlook[], state: "loading" | "ready" | "failed") {
+  const first = days.length ? String(days[0].start) : "";
+  const keep = first !== "" && root.dataset.first === first ? root.scrollLeft : 0;
+  root.dataset.first = first;
   root.replaceChildren();
+  root.classList.toggle("scrolls", days.length > 4);
   root.classList.toggle("error", state === "failed" && !days.length);
   if (!days.length) {
     root.append(el("span", "o-msg", state === "loading" ? "Loading outlook…" : "Outlook unavailable · tap for forecast"));
@@ -51,4 +61,5 @@ export function renderOutlook(root: HTMLElement, days: DayOutlook[], state: "loa
     tile.append(el("span", "o-day", dayLabel(d, i)), icon, el("span", "o-temp", `${deg(d.hi)} / ${deg(d.lo)}`), rain);
     root.append(tile);
   }
+  root.scrollLeft = keep;
 }

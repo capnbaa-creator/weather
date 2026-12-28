@@ -61,6 +61,11 @@ export function formatTime(d: Date, relativeTo?: Date): string {
   }).format(d).replace(",", "");
 }
 
+/** Day of the month (1-31) in the display zone. */
+export function dayOfMonth(d: Date): number {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, day: "numeric" }).format(d));
+}
+
 /** Short weekday name ("Mon") in the display zone. */
 export function weekdayName(d: Date): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "short" }).format(d);

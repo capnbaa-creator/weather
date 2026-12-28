@@ -20,6 +20,9 @@ const sample = {
 
 describe("outlookUrl", () => {
   const q = new URL(outlookUrl(35.07, -90.03)).searchParams;
+  it("asks for ten days ahead, plus yesterday so 'today' is always present", () => {
+    expect([q.get("forecast_days"), q.get("past_days")]).toEqual(["10", "1"]);
+  });
   it("asks for the documented daily fields in US units, on Central calendar days", () => {
     expect(q.get("daily")).toBe("weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max");
     expect(q.get("timezone")).toBe("America/Chicago");
@@ -57,9 +60,10 @@ describe("fromToday", () => {
   it("starts at today by the Central calendar, even when the UTC date is already tomorrow", () => {
     const evening = new Date("2026-12-28T03:30:00Z"); // 9:30 PM CST on Dec 27
     const out = fromToday(days, evening);
-    expect(out).toHaveLength(4);
+    expect(out).toHaveLength(6);
     expect(out[0].start).toBe(day("2026-12-27T06:00Z"));
-    expect(out.map((d, i) => dayLabel(d, i))).toEqual(["Today", "Mon", "Tue", "Wed"]);
+    expect(out.map((d, i) => dayLabel(d, i))).toEqual(["Today", "Mon 28", "Tue 29", "Wed 30", "Thu 31", "Fri 1"]);
+    expect(fromToday(days, evening, 4)).toHaveLength(4);
   });
   it("moves on at Central midnight", () => {
     expect(fromToday(days, new Date("2026-12-28T05:59:00Z"))[0].start).toBe(day("2026-12-27T06:00Z"));
