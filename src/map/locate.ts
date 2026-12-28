@@ -1,0 +1,74 @@
+import L from "leaflet";
+import { locateErrorText, nextAction } from "../lib/locate";
+
+const KEY = "weather.locate.v1";
+
+/**
+ * A conspicuous pin at the phone's position, with an accuracy circle.
+ * The position is used only to draw on this device; it is not sent anywhere.
+ */
+export function createLocator(map: L.Map, button: HTMLButtonElement, say: (text: string) => void) {
+  let watchId: number | null = null;
+  let fix: L.LatLng | null = null;
+  let centreOnFirstFix = false;
+  const pin = L.marker([0, 0], {
+    icon: L.divIcon({ className: "me-pin", html: '<span class="me-pulse"></span><span class="me-dot"></span>', iconSize: [26, 26], iconAnchor: [13, 13] }),
+    interactive: false, keyboard: false, zIndexOffset: 2000,
+  });
+  const accuracy = L.circle([0, 0], { radius: 0, color: "#4da3ff", weight: 1, fillColor: "#4da3ff", fillOpacity: 0.12, interactive: false });
+
+  const remember = (on: boolean) => { try { localStorage.setItem(KEY, on ? "1" : "0"); } catch { /* not persisted */ } };
+  const centred = () => !!fix && map.latLngToContainerPoint(fix).distanceTo(map.latLngToContainerPoint(map.getCenter())) < 40;
+
+  function render() {
+    const on = watchId !== null;
+    button.classList.toggle("on", on && !!fix);
+    button.classList.toggle("seeking", on && !fix);
+    button.setAttribute("aria-pressed", String(on));
+    button.setAttribute("aria-label", on ? (fix ? "My location: on. Tap to centre or turn off." : "Finding your location") : "Show my location");
+  }
+
+  function stop() {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    fix = null;
+    pin.remove();
+    accuracy.remove();
+    render();
+  }
+
+  function start(centre: boolean) {
+    if (!("geolocation" in navigator)) { say(locateErrorText(0)); return; }
+    centreOnFirstFix = centre;
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        fix = L.latLng(pos.coords.latitude, pos.coords.longitude);
+        pin.setLatLng(fix).addTo(map);
+        // Only draw the uncertainty when it is large enough to matter at map scale.
+        if (pos.coords.accuracy > 50) accuracy.setLatLng(fix).setRadius(pos.coords.accuracy).addTo(map); else accuracy.remove();
+        if (centreOnFirstFix) { centreOnFirstFix = false; map.setView(fix, Math.max(map.getZoom(), 10)); }
+        render();
+      },
+      (err) => {
+        say(locateErrorText(err.code));
+        // A denied permission will not fix itself; a timeout or outage may, so keep watching for those.
+        if (err.code === 1) { stop(); remember(false); }
+      },
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 20_000 },
+    );
+    render();
+  }
+
+  button.addEventListener("click", () => {
+    const action = nextAction(watchId !== null, !!fix, centred());
+    if (action === "start") { start(true); remember(true); }
+    else if (action === "recenter") map.setView(fix!, Math.max(map.getZoom(), 10));
+    else { stop(); remember(false); }
+  });
+
+  // If it was on last time, show the pin again without moving the map.
+  let wasOn = false;
+  try { wasOn = localStorage.getItem(KEY) === "1"; } catch { /* storage unavailable */ }
+  if (wasOn) start(false);
+  render();
+}

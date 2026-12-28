@@ -3,6 +3,7 @@ import "./style.css";
 import { createMap, HOME_POINT, HOME_STATES } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
+import { createLocator } from "./map/locate";
 import { fetchFrontCharts, nearestChart, type FrontChart } from "./data/fronts";
 import { createLayerMenu } from "./ui/layers";
 import { fetchAreaAlerts, fetchPointAlerts } from "./data/alerts";
@@ -298,3 +299,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 new ResizeObserver(([entry]) => {
   document.body.style.setProperty("--bottom", `${Math.ceil(entry.contentRect.height)}px`);
 }).observe($("bottom"));
+
+// ---- My location ----
+
+const toast = $("toast");
+let toastTimer: number | undefined;
+function say(text: string) {
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { toast.hidden = true; }, 8000);
+}
+createLocator(map, $<HTMLButtonElement>("locate"), say);
