@@ -13,6 +13,8 @@ import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } fr
 import { renderConditions } from "./ui/conditions";
 import { createForecastSheet } from "./ui/forecast";
 import { createLocalSheet } from "./ui/local";
+import { fetchOutlook, fromToday, type DayOutlook } from "./data/outlook";
+import { renderOutlook } from "./ui/outlook";
 import { createRadarPlayer } from "./map/player";
 import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
 import { buildTimeline, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
@@ -265,3 +267,34 @@ const LAYERS = [
 ];
 const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer);
 for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));
+
+// ---- Outlook strip ----
+
+const outlookEl = $<HTMLButtonElement>("outlook");
+let outlookDays: DayOutlook[] = [];
+let outlookFetchedAt = 0;
+
+async function refreshOutlook() {
+  if (Date.now() - outlookFetchedAt < 30 * 60_000) {
+    renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "ready"); // "Today" still moves on at midnight
+    return;
+  }
+  if (!outlookDays.length) renderOutlook(outlookEl, [], "loading");
+  try {
+    outlookDays = await fetchOutlook(HOME_POINT.lat, HOME_POINT.lon);
+    outlookFetchedAt = Date.now();
+    renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "ready");
+  } catch {
+    // Keep the last outlook if there is one; days that have passed drop off on their own.
+    renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "failed");
+  }
+}
+outlookEl.addEventListener("click", () => { stop(); localSheet.open(); });
+refreshOutlook();
+setInterval(refreshOutlook, 10 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshOutlook(); });
+
+// Keep the map credits clear of whatever is stacked at the bottom of the screen.
+new ResizeObserver(([entry]) => {
+  document.body.style.setProperty("--bottom", `${Math.ceil(entry.contentRect.height)}px`);
+}).observe($("bottom"));
