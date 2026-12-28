@@ -1,5 +1,6 @@
 // Places the app can show weather for: the phone's position, a spot picked on the map or by search,
-// and a fixed home used when the phone's position is unavailable. Nothing is stored between visits.
+// a fixed home used when the phone's position is unavailable, and favorites the user chose to keep.
+// Only favorites are stored; places merely visited are not.
 
 export interface Place {
   id: string;        // "home", "gps", or "pick" for a spot chosen on the map or by search
@@ -58,4 +59,52 @@ export function tidyTown(city: string): string {
   if (!m) return plain || city;
   // Consolidated city-counties are written "City-County" or "City/County": keep the city.
   return m[1].split(/[-/]/)[0].trim() || plain;
+}
+
+// ---- Favorites: places the user explicitly saved ----
+
+export interface Favorite { name: string; lat: number; lon: number; tz?: string }
+export const MAX_FAVORITES = 20;
+const SAME_PLACE_KM = 1;
+
+const isFavorite = (p: any): p is Favorite =>
+  !!p && typeof p.name === "string" && !!p.name.trim() &&
+  typeof p.lat === "number" && typeof p.lon === "number" && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180 &&
+  (p.tz === undefined || typeof p.tz === "string");
+
+/** Read stored favorites, discarding anything malformed. Never throws. */
+export function loadFavorites(raw: string | null): Favorite[] {
+  try {
+    const j = JSON.parse(raw ?? "null");
+    return Array.isArray(j) ? j.filter(isFavorite).map(({ name, lat, lon, tz }) => ({ name, lat, lon, ...(tz ? { tz } : {}) })).slice(0, MAX_FAVORITES) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The favorite at (within 1 km of) a point, if any. */
+export function findFavorite(list: Favorite[], point: { lat: number; lon: number }): Favorite | null {
+  return list.find((f) => distanceKm(f, point) < SAME_PLACE_KM) ?? null;
+}
+
+/** Add a favorite. A point already saved is left as it is; the oldest is dropped past the cap. */
+export function addFavorite(list: Favorite[], place: Favorite): Favorite[] {
+  if (findFavorite(list, place)) return list;
+  const { name, lat, lon, tz } = place;
+  const r = (v: number) => Math.round(v * 1e5) / 1e5; // about 1 m: no more precision than is useful
+  return [...list, { name, lat: r(lat), lon: r(lon), ...(tz ? { tz } : {}) }].slice(-MAX_FAVORITES);
+}
+
+export function removeFavorite(list: Favorite[], point: { lat: number; lon: number }): Favorite[] {
+  return list.filter((f) => distanceKm(f, point) >= SAME_PLACE_KM);
+}
+
+/** Replace the name of the favorite at a point (used once a map point's town becomes known). */
+export function renameFavorite(list: Favorite[], point: { lat: number; lon: number }, name: string): Favorite[] {
+  return list.map((f) => (distanceKm(f, point) < SAME_PLACE_KM ? { ...f, name } : f));
+}
+
+/** A favorite's name for a place whose label is "Near Town, ST" or "Current location". */
+export function favoriteName(placeName: string): string {
+  return placeName.replace(/^Near /, "") || placeName;
 }

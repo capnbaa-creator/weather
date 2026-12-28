@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { distanceKm, HOME, movedEnough, parseSearch, resultLabel, searchUrl, tidyTown, type Place } from "../src/lib/places";
+import { addFavorite, distanceKm, favoriteName, findFavorite, HOME, loadFavorites, MAX_FAVORITES, movedEnough, parseSearch, removeFavorite, renameFavorite, resultLabel, searchUrl, tidyTown, type Favorite, type Place } from "../src/lib/places";
 import { fromToday, outlookUrl } from "../src/data/outlook";
 import { localForecastUrl } from "../src/data/localForecast";
 import { displayZone, formatTime, sameLocalDay, setDisplayZone, weekdayName } from "../src/lib/time";
@@ -100,5 +100,58 @@ describe("tidyTown", () => {
   it("drops a parenthetical but never returns an empty name", () => {
     expect(tidyTown("Indianapolis city (balance)")).toBe("Indianapolis city");
     expect(tidyTown("(balance)")).toBe("(balance)");
+  });
+});
+
+describe("favorites", () => {
+  const nash: Favorite = { name: "Nashville, TN", lat: 36.16589, lon: -86.78444, tz: "America/Chicago" };
+  const nyc: Favorite = { name: "New York, NY", lat: 40.7128, lon: -74.006, tz: "America/New_York" };
+  it("adds a place and finds it again from anywhere within 1 km", () => {
+    const list = addFavorite([], nash);
+    expect(list).toEqual([nash]);
+    expect(findFavorite(list, { lat: nash.lat + 0.005, lon: nash.lon })).toBe(list[0]);
+    expect(findFavorite(list, { lat: nash.lat + 0.02, lon: nash.lon })).toBeNull();
+    expect(findFavorite([], nash)).toBeNull();
+  });
+  it("does not add the same spot twice, and keeps the original name", () => {
+    const list = addFavorite(addFavorite([], nash), { ...nash, name: "Duplicate", lat: nash.lat + 0.003 });
+    expect(list).toEqual([nash]);
+  });
+  it("removes only the favorite at the given spot", () => {
+    const list = addFavorite(addFavorite([], nash), nyc);
+    expect(removeFavorite(list, nash)).toEqual([nyc]);
+    expect(removeFavorite(list, { lat: 0, lon: 0 })).toEqual(list);
+  });
+  it("renames in place", () => {
+    const list = addFavorite(addFavorite([], { name: "Map point 36.17, -86.78", lat: nash.lat, lon: nash.lon }), nyc);
+    expect(renameFavorite(list, nash, "Nashville, TN").map((f) => f.name)).toEqual(["Nashville, TN", "New York, NY"]);
+  });
+  it("drops the oldest past the cap", () => {
+    let list: Favorite[] = [];
+    for (let i = 0; i < MAX_FAVORITES + 3; i++) list = addFavorite(list, { name: `P${i}`, lat: 25 + i * 0.5, lon: -95 });
+    expect(list).toHaveLength(MAX_FAVORITES);
+    expect(list[0].name).toBe("P3");
+  });
+  it("stores only name, position, and time zone", () => {
+    const withExtras = { ...nash, id: "gps", secret: 1 } as Favorite;
+    expect(addFavorite([], withExtras)).toEqual([nash]);
+    expect(addFavorite([], { name: "No zone", lat: 1, lon: 2 })).toEqual([{ name: "No zone", lat: 1, lon: 2 }]);
+  });
+  it("rounds stored coordinates to about a metre", () => {
+    expect(addFavorite([], { name: "Spot", lat: 37.29153547292737, lon: -85.24291992187501 })).toEqual([{ name: "Spot", lat: 37.29154, lon: -85.24292 }]);
+  });
+  it("round-trips through storage", () => {
+    const list = addFavorite(addFavorite([], nash), nyc);
+    expect(loadFavorites(JSON.stringify(list))).toEqual(list);
+  });
+  it("never throws on damaged storage, and discards bad entries", () => {
+    for (const raw of [null, "", "not json", "{}", "5", '"x"']) expect(loadFavorites(raw)).toEqual([]);
+    const messy = [nash, null, { name: "", lat: 1, lon: 1 }, { name: "Off the map", lat: 123, lon: 1 }, { name: "No coords" }, { name: "Bad zone", lat: 1, lon: 1, tz: 5 }];
+    expect(loadFavorites(JSON.stringify(messy))).toEqual([nash]);
+  });
+  it("names a favorite without the 'Near' prefix", () => {
+    expect(favoriteName("Near Nashville, TN")).toBe("Nashville, TN");
+    expect(favoriteName("Little Rock, Arkansas")).toBe("Little Rock, Arkansas");
+    expect(favoriteName("Current location")).toBe("Current location");
   });
 });

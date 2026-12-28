@@ -2,6 +2,7 @@ html, body { margin: 0; height: 100%; background: #10151c; font-family: system-u
 #map { position: absolute; inset: 0; background: #10151c; }
 
 .leaflet-control-attribution {
+  max-width: calc(100vw - 80px) !important; /* leave room for the round buttons on the right */
   font-size: 9px; background: rgba(16, 21, 28, 0.6) !important; color: #8b96a3;
   max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -217,13 +218,14 @@ body.sheet-open { overflow: hidden; }
 /* ---- My location ---- */
 #bottom-tools { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; pointer-events: none; }
 #bottom-tools > * { pointer-events: auto; }
-#locate {
+#map-tools { flex: none; display: flex; flex-direction: column; gap: 8px; }
+#locate, #me {
   flex: none; width: 46px; height: 46px; border: 0; border-radius: 50%;
   display: grid; place-items: center;
   background: rgba(16, 21, 28, 0.92); color: #e8edf2; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
 }
-#locate.on { background: #1f6fd6; color: #fff; }
-#locate.seeking svg { animation: me-seek 1.2s ease-in-out infinite; }
+#me.on { background: #1f6fd6; color: #fff; }
+#me.seeking svg { animation: me-seek 1.2s ease-in-out infinite; }
 #toast {
   flex: 1; min-width: 0; padding: 8px 10px; border-radius: 10px;
   background: rgba(16, 21, 28, 0.95); color: #ffd9a0; font-size: 13px; line-height: 1.3;
@@ -240,7 +242,7 @@ body.sheet-open { overflow: hidden; }
 @keyframes me-seek { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) {
   .me-pulse { animation: none; opacity: 0.35; transform: scale(0.75); }
-  #locate.seeking svg { animation: none; }
+  #me.seeking svg { animation: none; }
 }
 
 /* ---- Places sheet ---- */
@@ -267,3 +269,14 @@ body.sheet-open { overflow: hidden; }
 
 /* ---- Crosshair marking the centre of the viewing area ---- */
 #aim { position: absolute; z-index: 900; left: 50%; top: 35%; width: 48px; height: 48px; transform: translate(-50%, -50%); pointer-events: none; }
+
+/* ---- Place name and favorite star ---- */
+#place-bar { display: flex; gap: 6px; max-width: 100%; }
+#place { min-width: 0; }
+#star {
+  flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px;
+  background: rgba(16, 21, 28, 0.92); color: #c3ccd6; font-size: 19px; line-height: 1;
+}
+#star.on { color: #ffd166; }
+#star:disabled { opacity: 0.4; }
+.p-list h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; color: #c3ccd6; }

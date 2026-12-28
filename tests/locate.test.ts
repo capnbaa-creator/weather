@@ -7,9 +7,9 @@ describe("aimAction (crosshair button)", () => {
     expect(aimAction(400)).toBe("set");
     expect(aimAction(Infinity)).toBe("set");
   });
-  it("returns to the phone's position when the crosshair is still on the current place", () => {
-    expect(aimAction(0)).toBe("return");
-    expect(aimAction(30)).toBe("return");
+  it("does nothing when the crosshair is still on the current place", () => {
+    expect(aimAction(0)).toBe("same");
+    expect(aimAction(30)).toBe("same");
   });
 });
 

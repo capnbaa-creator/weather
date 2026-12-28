@@ -10,7 +10,7 @@ import { fetchAreaAlerts, fetchPointAlerts } from "./data/alerts";
 import { createAlertsUi, type AlertState } from "./ui/alerts";
 import { createWindLayer } from "./map/wind";
 import { fetchPointInfo, fetchStations, regionStates, type PointInfo, type Station } from "./data/nws";
-import { GPS_ID, HOME, movedEnough, PICK_ID, tidyTown, type Place } from "./lib/places";
+import { addFavorite, favoriteName, findFavorite, GPS_ID, HOME, loadFavorites, movedEnough, PICK_ID, removeFavorite, renameFavorite, tidyTown, type Place } from "./lib/places";
 import { aimAction } from "./lib/locate";
 import { createPlacesSheet } from "./ui/places";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
@@ -32,9 +32,12 @@ const scrub = $<HTMLInputElement>("scrub");
 // ---- The place being shown ----
 // Everything local (conditions, alerts, forecast, day tiles) follows `active`. The app opens on the
 // phone's position and follows it; the crosshair button or a search can point it somewhere else.
-// Nothing about places is stored: remove what earlier versions kept.
+// Only favorites the user starred are stored; remove what earlier versions kept automatically.
 
 try { localStorage.removeItem("weather.places.v1"); localStorage.removeItem("weather.locate.v1"); } catch { /* storage unavailable */ }
+const FAVORITES_KEY = "weather.favorites.v1";
+let favorites = loadFavorites((() => { try { return localStorage.getItem(FAVORITES_KEY); } catch { return null; } })());
+const saveFavorites = () => { try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch { /* not persisted */ } };
 let active: Place | null = null;   // null until the phone's position is known, or known to be unavailable
 let info: PointInfo | null = null; // NWS's description of `active`, once known
 let following = true;              // `active` tracks the phone
@@ -332,8 +335,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) refr
 // Keep the map credits clear of whatever is stacked at the bottom of the screen.
 let homeFramed = false;
 map.once("movestart", () => { homeFramed = true; }); // any movement after this is the user's (or the locator's)
-new ResizeObserver(([entry]) => {
-  document.body.style.setProperty("--bottom", `${Math.ceil(entry.contentRect.height)}px`);
+new ResizeObserver(() => {
+  // Measured from the forecast strip: the credits sit beside the round buttons, not above them.
+  const height = $("bottom").getBoundingClientRect().bottom - outlookEl.getBoundingClientRect().top;
+  document.body.style.setProperty("--bottom", `${Math.ceil(height)}px`);
   placeAim();
   // On opening, frame the map around the uncovered area, not behind the forecast strip.
   if (!homeFramed) { focusOn(map, active ? [active.lat, active.lon] : [HOME.lat, HOME.lon], map.getZoom(), false); homeFramed = true; }
@@ -354,7 +359,8 @@ toast.addEventListener("click", () => { toast.hidden = true; });
 
 // ---- Places: switching what `active` is ----
 
-const placeBtn = $<HTMLButtonElement>("place"), aimBtn = $<HTMLButtonElement>("locate"), aim = $("aim");
+const placeBtn = $<HTMLButtonElement>("place"), starBtn = $<HTMLButtonElement>("star");
+const aimBtn = $<HTMLButtonElement>("locate"), meBtn = $<HTMLButtonElement>("me"), aim = $("aim");
 
 /** Keep the on-screen crosshair at the centre of the viewing area. */
 function placeAim() {
@@ -379,9 +385,16 @@ function showPlaceName() {
   const onPhone = active?.id === GPS_ID;
   placeBtn.textContent = `${onPhone ? "⌖ " : ""}${name}`;
   placeBtn.setAttribute("aria-label", `Place: ${name}. Tap to change.`);
-  aimBtn.classList.toggle("on", onPhone);
-  aimBtn.classList.toggle("seeking", !active);
-  placesSheet.update(active?.id ?? "", name);
+  meBtn.classList.toggle("on", onPhone);
+  meBtn.classList.toggle("seeking", !active);
+  meBtn.setAttribute("aria-label", onPhone ? "Showing your current location. Tap to re-centre." : "Return to my current location");
+  const fav = active ? findFavorite(favorites, active) : null;
+  starBtn.disabled = !active;
+  starBtn.textContent = fav ? "★" : "☆";
+  starBtn.classList.toggle("on", !!fav);
+  starBtn.setAttribute("aria-pressed", String(!!fav));
+  starBtn.setAttribute("aria-label", fav ? `Remove ${fav.name} from favorites` : `Save ${name} as a favorite`);
+  placesSheet.update(active?.id ?? "", name, favorites, onPhone ? null : fav);
 }
 
 /** Make `next` the place shown everywhere, clearing the previous place's data first so none of it lingers. */
@@ -421,6 +434,8 @@ async function setActivePlace(next: Place, recentre: boolean) {
     const town = info.city ? `${tidyTown(info.city)}${info.state ? `, ${info.state}` : ""}` : null;
     if (town && (next.id === GPS_ID || next.name.startsWith("Map point"))) {
       active = { ...next, name: `Near ${town}` };
+      // A favorite starred before its town was known gets the town's name too.
+      if (findFavorite(favorites, next)?.name.startsWith("Map point")) { favorites = renameFavorite(favorites, next, town); saveFavorites(); }
       localSheet.setPlace(active);
       forecastSheet.setPlace(active);
       showPlaceName();
@@ -468,20 +483,42 @@ function pickPlace(place: Omit<Place, "id">, recentre: boolean) {
   setActivePlace({ ...place, id: PICK_ID }, recentre);
 }
 
-// Crosshair button: moved the map away -> that spot becomes the place. Not moved -> back to the phone.
+// Crosshair button: the spot under the crosshair becomes the place.
 aimBtn.addEventListener("click", () => {
   const target = focusPoint(map);
   const offset = active ? map.latLngToContainerPoint([active.lat, active.lon]).distanceTo(target) : Infinity;
-  if (active && aimAction(offset) === "return") { returnToPhone(); return; }
+  if (active && aimAction(offset) === "same") { say("The crosshair is already on this place. Move the map to choose another spot.", 5000); return; }
   const c = map.containerPointToLatLng(target);
-  pickPlace({ name: `Map point ${c.lat.toFixed(2)}, ${c.lng.toFixed(2)}`, lat: c.lat, lon: c.lng }, false);
-  say("Location set to the crosshair. Tap again to return to your position.", 7000);
+  hush();
+  // A favorite under the crosshair keeps its saved name.
+  const fav = findFavorite(favorites, { lat: c.lat, lon: c.lng });
+  pickPlace(fav ? { ...fav } : { name: `Map point ${c.lat.toFixed(2)}, ${c.lng.toFixed(2)}`, lat: c.lat, lon: c.lng }, false);
+});
+
+// Snap-back button: return to the phone's own position and follow it again.
+meBtn.addEventListener("click", returnToPhone);
+
+// Star: keep the place shown as a favorite, or remove it.
+starBtn.addEventListener("click", () => {
+  if (!active) return;
+  const existing = findFavorite(favorites, active);
+  if (existing) {
+    favorites = removeFavorite(favorites, active);
+    say(`Removed ${existing.name} from favorites.`, 4000);
+  } else {
+    const name = favoriteName(active.name);
+    favorites = addFavorite(favorites, { name, lat: active.lat, lon: active.lon, tz: active.id === GPS_ID ? displayZone() : active.tz });
+    say(`Saved ${name} as a favorite.`, 4000);
+  }
+  saveFavorites();
+  showPlaceName();
 });
 
 const placesSheet = createPlacesSheet($("places"), {
   currentLocation: returnToPhone,
   home: () => pickPlace({ name: HOME.name, lat: HOME.lat, lon: HOME.lon, tz: HOME.tz }, true),
   pick: (place) => { hush(); pickPlace(place, true); },
+  removeFavorite(f) { favorites = removeFavorite(favorites, f); saveFavorites(); showPlaceName(); },
 });
 placeBtn.addEventListener("click", () => { stop(); placesSheet.open(); });
 

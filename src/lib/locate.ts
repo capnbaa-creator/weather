@@ -1,14 +1,14 @@
 // Decision logic for the location controls, kept separate from the map so it can be tested.
 
-export type AimAction = "set" | "return";
+export type AimAction = "set" | "same";
 
 /**
  * What the crosshair button does. `offsetPx` is how far, on screen, the crosshair is from the
  * place currently shown. Moved away: make the spot under the crosshair the place.
- * Still on the current place: go back to the phone's own position.
+ * Still on the current place: there is nothing to change.
  */
 export function aimAction(offsetPx: number, tolerancePx = 30): AimAction {
-  return offsetPx > tolerancePx ? "set" : "return";
+  return offsetPx > tolerancePx ? "set" : "same";
 }
 
 export type PermissionHint = "granted" | "denied" | "prompt" | "unknown";
