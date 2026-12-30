@@ -14,7 +14,7 @@ import { addFavorite, favoriteName, findFavorite, GPS_ID, HOME, loadFavorites, m
 import { aimAction } from "./lib/locate";
 import { createPlacesSheet } from "./ui/places";
 import { fetchCurrents, fetchHistory, iemId, type Current, type Observation } from "./data/observations";
-import { renderConditions } from "./ui/conditions";
+import { renderConditions, type CardLevel } from "./ui/conditions";
 import { createForecastSheet } from "./ui/forecast";
 import { createLocalSheet } from "./ui/local";
 import { fetchOutlook, fetchSky, fromToday, skyToday, type DayOutlook, type SkyDay } from "./data/outlook";
@@ -158,12 +158,12 @@ const windLayer = createWindLayer(map, (id) => {
   refreshConditions();
 });
 
-let conditionsExpanded = false;
+let conditionsLevel: CardLevel = 0; // starts as a one-line banner; each tap steps to the next size
 let skyDays: SkyDay[] = [];
 let skyFetchedAt = 0;
 
 function renderLocal() {
-  renderConditions(conditionsEl, selected(), history, conditionsFailed, conditionsExpanded, skyToday(skyDays, new Date()));
+  renderConditions(conditionsEl, selected(), history, conditionsFailed, conditionsLevel, skyToday(skyDays, new Date()));
   windLayer.update(stations, latestByStation, selectedId);
 }
 
@@ -202,11 +202,11 @@ async function refreshConditions() {
   renderLocal();
 }
 
-conditionsEl.addEventListener("click", () => { conditionsExpanded = !conditionsExpanded; renderLocal(); refreshSky(); });
+conditionsEl.addEventListener("click", () => { conditionsLevel = ((conditionsLevel + 1) % 3) as CardLevel; renderLocal(); refreshSky(); });
 
-/** Sun times and UV for the expanded card. Optional: if it fails, those rows are simply absent. */
+/** Sun times and UV for the fully opened card. Optional: if it fails, those rows are simply absent. */
 async function refreshSky() {
-  if (!conditionsExpanded || !active || Date.now() - skyFetchedAt < 60 * 60_000) return;
+  if (conditionsLevel < 2 || !active || Date.now() - skyFetchedAt < 60 * 60_000) return;
   const place = active;
   try {
     const got = await fetchSky(place.lat, place.lon, displayZone());

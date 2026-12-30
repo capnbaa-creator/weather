@@ -23,12 +23,6 @@ const TREND_GLYPH: Record<string, string> = {
   "Rising rapidly": "↑", "Rising slowly": "↗", "Steady": "→", "Falling slowly": "↘", "Falling rapidly": "↓",
 };
 
-/** "43°F", or "43°F · feels 38°F" when wind chill or heat index differs by 2° or more. */
-export function tempText(tempF: number, feelsF: number | null): string {
-  const t = Math.round(tempF), f = feelsF === null ? null : Math.round(feelsF);
-  return f !== null && Math.abs(f - t) >= 2 ? `${t}°F · feels ${f}°F` : `${t}°F`;
-}
-
 /** "7:07 AM – 4:55 PM CST": the zone is given once when both times share it. */
 export function sunText(rise: string, set: string): string {
   const zone = rise.split(" ").pop() ?? "";
@@ -40,8 +34,30 @@ export function visibilityText(miles: number): string {
   return miles >= 3 ? `${Math.round(miles)} mi` : `${miles.toFixed(miles < 1 ? 2 : 1).replace(/\.?0+$/, "")} mi`;
 }
 
+export type CardLevel = 0 | 1 | 2; // 0: one-line banner, 1: the essentials, 2: everything
+
+/** The two parts of the minimized banner; either may be missing. */
+export function bannerParts(history: Observation[]): { temp: string | null; wind: string | null } {
+  const temp = history.find((o) => o.tempF !== null), wind = history.find((o) => o.windMph !== null);
+  return {
+    temp: temp ? `${Math.round(temp.tempF!)}°F` : null,
+    wind: wind ? windText(wind).replace(/, gusts (\d+)$/, " G$1") : null,
+  };
+}
+
+/** The one-line summary for the minimized banner: "43°F · NE 5 mph". */
+export function bannerText(history: Observation[]): string {
+  const { temp, wind } = bannerParts(history);
+  return [temp, wind].filter(Boolean).join(" · ") || "No report";
+}
+
+/**
+ * The conditions card at one of three sizes. Each tap steps to the next:
+ * a one-line banner, then temperature, feels-like, wind and humidity, then everything.
+ */
 export function renderConditions(el: HTMLElement, station: Station | null, history: Observation[], failed: boolean,
-                                 expanded = false, sky: SkyDay | null = null) {
+                                 level: CardLevel = 0, sky: SkyDay | null = null) {
+  el.dataset.level = String(level);
   const latest = history[0];
   if (!station || !latest) {
     el.innerHTML = `<div class="c-head">${failed ? "Conditions unavailable" : "Loading conditions…"}</div>`;
@@ -49,30 +65,45 @@ export function renderConditions(el: HTMLElement, station: Station | null, histo
     return;
   }
   const now = new Date();
-  // Pressure and wind can be missing from individual reports; use the newest report that has each.
+  // Individual reports can lack a field; use the newest report that has each.
   const wind = history.find((o) => o.windMph !== null) ?? latest;
-  const samples = history.flatMap((o) => (o.pressureInHg === null ? [] : [{ time: o.time, inHg: o.pressureInHg }]));
-  const trend = pressureTrend(samples);
-
-  const rows: string[] = [];
-  const arrow = wind.windMph !== null && Math.round(wind.windMph) > 0 && wind.windFromDeg !== null ? windArrow(wind.windFromDeg) : "";
-  rows.push(`<div class="c-row"><span class="c-key">Wind</span><span class="c-val">${arrow}${windText(wind)}</span></div>`);
-  if (samples.length) {
-    const t = trend
-      ? `<span class="c-trend">${TREND_GLYPH[trend.label]} ${trend.delta > 0 ? "+" : trend.delta < 0 ? "−" : ""}${Math.abs(trend.delta).toFixed(2)} / 3 h · ${trend.label}</span>`
-      : `<span class="c-trend">3 h trend unavailable</span>`;
-    rows.push(`<div class="c-row"><span class="c-key">Pressure</span><span class="c-val">${samples[0].inHg.toFixed(2)} inHg</span></div>${t}`);
-  } else {
-    rows.push(`<div class="c-row"><span class="c-key">Pressure</span><span class="c-val">not reported</span></div>`);
-  }
-  // Five-minute reports omit temperature; use the newest report that has one.
   const temp = history.find((o) => o.tempF !== null);
-  const row = (key: string, val: string) => `<div class="c-row"><span class="c-key">${key}</span><span class="c-val">${val}</span></div>`;
-  if (temp) rows.push(row("Temp", tempText(temp.tempF!, temp.feelsF)));
+  const arrow = wind.windMph !== null && Math.round(wind.windMph) > 0 && wind.windFromDeg !== null ? windArrow(wind.windFromDeg) : "";
+  // Airport stations normally report at least hourly; flag anything older than 90 minutes, at every size.
+  el.classList.toggle("stale", failed || ageMinutes(latest.time, now) > 90);
+  el.title = station.name;
+  const more = (text: string) => `<span class="c-more">${text}</span>`;
 
-  if (expanded) {
-    const humid = history.find((o) => o.humidity !== null);
-    if (humid) rows.push(row("Humidity", `${Math.round(humid.humidity!)}%` + (humid.dewF !== null ? ` · dew point ${Math.round(humid.dewF)}°F` : "")));
+  if (level === 0) {
+    const b = bannerParts(history);
+    const text = b.temp && b.wind ? `<span>${b.temp} ·</span>${arrow}<span>${b.wind}</span>` : `<span>${bannerText(history)}</span>`;
+    el.innerHTML = `<div class="c-banner">${text}${more("▾")}</div>`;
+    return;
+  }
+
+  const row = (key: string, val: string) => `<div class="c-row"><span class="c-key">${key}</span><span class="c-val">${val}</span></div>`;
+  const rows: string[] = [];
+  if (temp) {
+    const t = Math.round(temp.tempF!), f = temp.feelsF === null ? null : Math.round(temp.feelsF);
+    rows.push(row("Temp", `${t}°F`));
+    rows.push(row("Feels like", f === null ? "not reported" : `${f}°F`));
+  }
+  rows.push(row("Wind", `${arrow}${windText(wind)}`));
+  const humid = history.find((o) => o.humidity !== null);
+  if (humid) rows.push(row("Humidity", `${Math.round(humid.humidity!)}%`));
+
+  if (level === 2) {
+    if (humid && humid.dewF !== null) rows.push(row("Dew point", `${Math.round(humid.dewF)}°F`));
+    const samples = history.flatMap((o) => (o.pressureInHg === null ? [] : [{ time: o.time, inHg: o.pressureInHg }]));
+    if (samples.length) {
+      const trend = pressureTrend(samples);
+      const t = trend
+        ? `<span class="c-trend">${TREND_GLYPH[trend.label]} ${trend.delta > 0 ? "+" : trend.delta < 0 ? "−" : ""}${Math.abs(trend.delta).toFixed(2)} / 3 h · ${trend.label}</span>`
+        : `<span class="c-trend">3 h trend unavailable</span>`;
+      rows.push(row("Pressure", `${samples[0].inHg.toFixed(2)} inHg`) + t);
+    } else {
+      rows.push(row("Pressure", "not reported"));
+    }
     const vis = history.find((o) => o.visMi !== null);
     if (vis) rows.push(row("Visibility", visibilityText(vis.visMi!)));
     if (sky?.uvMax != null) rows.push(row("UV index", `${Math.round(sky.uvMax)} · ${uvCategory(sky.uvMax)} <span class="c-dim">today's peak</span>`));
@@ -81,12 +112,9 @@ export function renderConditions(el: HTMLElement, station: Station | null, histo
     const moon = moonPhase(now);
     rows.push(row("Moon", `${moon.name} · ${Math.round(moon.illumination * 100)}% lit`));
   }
-  rows.push(`<div class="c-more">${expanded ? "Less ▴" : "More ▾"}</div>`);
 
-  // Airport stations normally report at least hourly; flag anything older than 90 minutes.
-  el.classList.toggle("stale", failed || ageMinutes(latest.time, now) > 90);
   el.innerHTML =
     `<div class="c-head">${station.id} · ${formatTime(latest.time, now)}</div>` +
-    `<div class="c-age">${formatOffset(latest.time, now)}${failed ? " · update failed" : ""}</div>` + rows.join("");
-  el.title = station.name;
+    `<div class="c-age">${formatOffset(latest.time, now)}${failed ? " · update failed" : ""}</div>` + rows.join("") +
+    `<div class="c-foot">${more(level === 1 ? "More ▾" : "Close ▴")}</div>`;
 }

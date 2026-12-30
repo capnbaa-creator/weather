@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { moonPhase, uvCategory } from "../src/lib/sky";
 import { parseSky, skyToday, skyUrl } from "../src/data/outlook";
 import { parseCurrents, parseHistory } from "../src/data/observations";
-import { sunText, tempText, visibilityText } from "../src/ui/conditions";
+import { bannerText, sunText, visibilityText } from "../src/ui/conditions";
 import { splitBySnow } from "../src/lib/forecast";
 import { localForecastUrl, parseLocalForecast } from "../src/data/localForecast";
 import { setDisplayZone } from "../src/lib/time";
@@ -92,13 +92,6 @@ describe("humidity, dew point, feels-like, and visibility from the station feed"
     const o = parseHistory({ data: [{ utc_valid: "2026-12-28T22:00Z", tmpf: null, dwpf: null, relh: null, feel: null, vsby: 10 }] })[0];
     expect([o.tempF, o.feelsF, o.dewF, o.humidity, o.visMi]).toEqual([null, null, null, null, 10]);
   });
-  it("shows feels-like only when it differs by 2 degrees or more", () => {
-    expect(tempText(43, 41.26)).toBe("43°F · feels 41°F");
-    expect(tempText(51, 51)).toBe("51°F");
-    expect(tempText(51, 50.4)).toBe("51°F");
-    expect(tempText(91.6, 99.5)).toBe("92°F · feels 100°F");
-    expect(tempText(20, null)).toBe("20°F");
-  });
   it("gives the zone once for sunrise and sunset, unless they differ", () => {
     expect(sunText("7:07 AM CST", "4:55 PM CST")).toBe("7:07 AM – 4:55 PM CST");
     expect(sunText("1:58 AM CST", "6:02 PM CDT")).toBe("1:58 AM CST – 6:02 PM CDT");
@@ -145,5 +138,22 @@ describe("rain versus snow", () => {
     expect(parseLocalForecast(base("cm")).fine.snow).toEqual([null, null]);
     expect(parseLocalForecast(base(null)).fine.snow).toEqual([null, null]);
     expect(parseLocalForecast(base(null)).fine.precip).toEqual([0, 0.1]);
+  });
+});
+
+describe("conditions banner", () => {
+  const ob = (extra: object) => ({ time: new Date(), windFromDeg: null, windMph: null, gustMph: null, pressureInHg: null, tempF: null, feelsF: null, dewF: null, humidity: null, visMi: null, ...extra });
+  it("gives temperature and wind on one line", () => {
+    expect(bannerText([ob({ tempF: 43.4, windFromDeg: 45, windMph: 5.2 })])).toBe("43°F · NE 5 mph");
+    expect(bannerText([ob({ tempF: 91, windFromDeg: 315, windMph: 20, gustMph: 35 })])).toBe("91°F · NW 20 mph G35");
+    expect(bannerText([ob({ tempF: 30, windMph: 0 })])).toBe("30°F · Calm");
+  });
+  it("takes each value from the newest report that has it", () => {
+    expect(bannerText([ob({ windFromDeg: 180, windMph: 8 }), ob({ tempF: 51 })])).toBe("51°F · S 8 mph");
+  });
+  it("shows what it has, and says so when there is nothing", () => {
+    expect(bannerText([ob({ tempF: 51 })])).toBe("51°F");
+    expect(bannerText([ob({})])).toBe("No report");
+    expect(bannerText([])).toBe("No report");
   });
 });

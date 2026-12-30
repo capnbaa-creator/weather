@@ -292,3 +292,13 @@ body.sheet-open { overflow: hidden; }
 #conditions .c-more { margin-top: 2px; font-size: 12px; color: #9aa6b2; text-align: right; }
 #conditions .c-dim { font-size: 12px; color: #9aa6b2; }
 .l-snow { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+
+/* ---- Conditions card sizes: banner, essentials, everything ---- */
+#conditions[data-level="0"] { min-width: 0; padding: 0 10px; height: 36px; display: flex; align-items: center; }
+#conditions .c-banner { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#conditions .c-banner .c-more { margin: 0 0 0 4px; font-weight: 400; }
+#conditions.stale .c-banner { color: #ffb454; }
+#conditions .c-foot { text-align: right; }
+#conditions .c-more { margin-top: 2px; font-size: 12px; color: #9aa6b2; text-align: right; }
+#conditions .c-key { width: 74px; }
+#conditions .c-trend { margin-left: 82px; }
