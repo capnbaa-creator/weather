@@ -78,7 +78,7 @@ describe("fromToday", () => {
 describe("describeWeather", () => {
   it("maps WMO codes to an icon and a label", () => {
     const icon = (c: number | null) => describeWeather(c).icon;
-    expect([0, 1, 2, 3].map(icon)).toEqual(["clear", "partly", "partly", "cloudy"]);
+    expect([0, 1, 2, 3].map(icon)).toEqual(["clear", "mostly", "partly", "cloudy"]);
     expect([45, 48].map(icon)).toEqual(["fog", "fog"]);
     expect([51, 55, 61, 65, 80, 82].map(icon)).toEqual(["rain", "rain", "rain", "rain", "rain", "rain"]);
     expect([71, 77, 85, 86].map(icon)).toEqual(["snow", "snow", "snow", "snow"]);

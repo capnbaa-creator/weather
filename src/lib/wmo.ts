@@ -1,12 +1,13 @@
 // WMO weather interpretation codes, as used by Open-Meteo.
 
-export type WeatherIcon = "clear" | "partly" | "cloudy" | "fog" | "rain" | "ice" | "snow" | "storm" | "unknown";
+// Sky icons, least to most cloud: "clear" (sun), "mostly" (sun with a small cloud), "partly" (cloud with the sun peeking out), "cloudy".
+export type WeatherIcon = "clear" | "mostly" | "partly" | "cloudy" | "fog" | "rain" | "ice" | "snow" | "storm" | "unknown";
 
 export function describeWeather(code: number | null): { icon: WeatherIcon; label: string } {
   if (code === null) return { icon: "unknown", label: "Not available" };
-  if (code === 0) return { icon: "clear", label: "Clear" };
-  if (code === 1) return { icon: "partly", label: "Mostly clear" };
-  if (code === 2) return { icon: "partly", label: "Partly cloudy" };
+  if (code === 0) return { icon: "clear", label: "Sunny" };
+  if (code === 1) return { icon: "mostly", label: "Mostly sunny" };
+  if (code === 2) return { icon: "partly", label: "Mostly cloudy" };
   if (code === 3) return { icon: "cloudy", label: "Cloudy" };
   if (code === 45 || code === 48) return { icon: "fog", label: "Fog" };
   if (code === 56 || code === 57) return { icon: "ice", label: "Freezing drizzle" };
@@ -41,9 +42,13 @@ export function effectiveCloud(total: number | null, low: number | null, mid: nu
   return total === null ? layered : Math.min(total, layered);
 }
 
-/** Sky-only code from cloud cover, on the National Weather Service bands: 0 sunny, 1 mostly sunny, 2 partly to mostly cloudy, 3 cloudy. */
+// Cloud cover bands for the four sky icons, in percent. The first two are the user's; the last follows
+// the National Weather Service, which reserves "cloudy" for 88% and above.
+export const SKY_BANDS = { sunny: 25, mostlySunny: 50, mostlyCloudy: 87 };
+
+/** Sky-only code from cloud cover: 0 sunny, 1 mostly sunny, 2 mostly cloudy, 3 cloudy (overcast). */
 export function skyCodeFromCloud(pct: number): 0 | 1 | 2 | 3 {
-  return pct <= 12 ? 0 : pct <= 25 ? 1 : pct <= 87 ? 2 : 3;
+  return pct <= SKY_BANDS.sunny ? 0 : pct <= SKY_BANDS.mostlySunny ? 1 : pct <= SKY_BANDS.mostlyCloudy ? 2 : 3;
 }
 
 /** For an hour with no precipitation or fog, restate the sky from effective cloud cover when it is known. */

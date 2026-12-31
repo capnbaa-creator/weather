@@ -4,7 +4,7 @@ import { parseSky, skyToday, skyUrl } from "../src/data/outlook";
 import { parseCurrents, parseHistory } from "../src/data/observations";
 import { bannerText, sunText, visibilityText } from "../src/ui/conditions";
 import { splitBySnow } from "../src/lib/forecast";
-import { iconKey } from "../src/ui/icons";
+import { conditionLabel, iconKey } from "../src/ui/icons";
 import { hourLabel } from "../src/lib/time";
 import { localForecastUrl, parseLocalForecast } from "../src/data/localForecast";
 import { setDisplayZone } from "../src/lib/time";
@@ -163,10 +163,15 @@ describe("conditions banner", () => {
 
 describe("sky condition icons", () => {
   afterEach(() => { setDisplayZone("America/Chicago"); });
-  it("shows the moon for clear and partly cloudy skies at night", () => {
+  it("shows the moon in place of the sun at night, for all three sun-bearing skies", () => {
     expect([iconKey(0, true), iconKey(0, false)]).toEqual(["clear", "clear-night"]);
+    expect([iconKey(1, true), iconKey(1, false)]).toEqual(["mostly", "mostly-night"]);
     expect([iconKey(2, true), iconKey(2, false)]).toEqual(["partly", "partly-night"]);
-    expect(iconKey(1, false)).toBe("partly-night");
+  });
+  it("uses a different icon for each of the four sky levels", () => {
+    expect(new Set([0, 1, 2, 3].map((c) => iconKey(c))).size).toBe(4);
+    expect([0, 1, 2, 3].map((c) => conditionLabel(c))).toEqual(["Sunny", "Mostly sunny", "Mostly cloudy", "Cloudy"]);
+    expect([0, 1, 2, 3].map((c) => conditionLabel(c, false))).toEqual(["Clear", "Mostly clear", "Mostly cloudy", "Cloudy"]);
   });
   it("uses the same icon day and night for everything else", () => {
     for (const code of [3, 45, 61, 66, 71, 95]) expect(iconKey(code, false)).toBe(iconKey(code, true));

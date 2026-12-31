@@ -15,10 +15,14 @@ const moon = (cx: number, cy: number, r: number) =>
   `<path d="M${cx + r * 0.25} ${cy - r}a${r} ${r} 0 1 0 ${r * 0.75} ${r * 1.55}a${r * 0.8} ${r * 0.8} 0 0 1 ${-r * 0.75} ${-r * 1.55}z" fill="${MOON}"/>`;
 const drops = (c: string) => [8, 12, 16].map((x) => `<path d="M${x} 18.5l-1 3" stroke="${c}" stroke-width="1.8" stroke-linecap="round"/>`).join("");
 
-type IconKey = WeatherIcon | "clear-night" | "partly-night";
+type IconKey = WeatherIcon | "clear-night" | "mostly-night" | "partly-night";
+// A small cloud tucked at the lower right, for skies that are mostly clear.
+const smallCloud = `<g transform="translate(8.6 9.4) scale(0.62)">${cloud()}</g>`;
 const ICONS: Record<IconKey, string> = {
   clear: sun(12, 12, 4.6),
   "clear-night": moon(11.5, 12, 6),
+  mostly: sun(10.2, 10, 4.4) + smallCloud,
+  "mostly-night": moon(9.8, 10, 5.6) + smallCloud,
   partly: sun(16.2, 8.2, 3.2) + cloud(1),
   "partly-night": moon(15.5, 8.5, 4.6) + cloud(1),
   cloudy: cloud(),
@@ -30,15 +34,21 @@ const ICONS: Record<IconKey, string> = {
   unknown: `<path d="M6 12h12" stroke="${CLOUD}" stroke-width="1.8" stroke-linecap="round"/>`,
 };
 
-/** Which pictogram to draw: clear and partly-cloudy skies show the moon at night. */
+/** Which pictogram to draw: skies that show the sun by day show the moon at night. */
 export function iconKey(code: number | null, isDay = true): IconKey {
   const icon = describeWeather(code).icon;
-  return !isDay && (icon === "clear" || icon === "partly") ? `${icon}-night` : icon;
+  return !isDay && (icon === "clear" || icon === "mostly" || icon === "partly") ? `${icon}-night` : icon;
+}
+
+/** The condition in words; clear skies are "Sunny" by day and "Clear" at night. */
+export function conditionLabel(code: number | null, isDay = true): string {
+  const label = describeWeather(code).label;
+  return isDay ? label : label.replace("Sunny", "Clear").replace("sunny", "clear");
 }
 
 /** An element holding the pictogram for a WMO weather code, labelled for screen readers and on hover. */
 export function weatherIcon(code: number | null, isDay = true, size = 28): HTMLElement {
-  const label = describeWeather(code).label;
+  const label = conditionLabel(code, isDay);
   const span = document.createElement("span");
   span.className = "wx-icon";
   span.title = label;

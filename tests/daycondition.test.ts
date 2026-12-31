@@ -14,11 +14,11 @@ describe("dayCondition", () => {
     const daylight = [45, 45, 2, 2, 1, 1, 2, 1, 2, 2].map((c, i) => hour(c, true, cover[i]));
     const hours = day(hour(45, false, 100), daylight);
     expect(Math.max(...hours.map((h) => h.code!))).toBe(45);   // "most severe of the day" would have reported fog
-    expect(dayCondition(hours)).toBe(2);                         // sun with some cloud: 32% average cover
+    expect(dayCondition(hours)).toBe(1);                         // mostly sunny, as NWS called it: 32% average cover
   });
   it("calls it sunny when daylight cover is low, whatever the night was like", () => {
     const daylight = [45, 1, 1, 0, 0, 0, 0, 0, 0, 0].map((c, i) => hour(c, true, [60, 20, 15, 10, 5, 5, 5, 5, 5, 5][i]));
-    expect(dayCondition(day(hour(45, false, 100), daylight))).toBe(1);
+    expect(dayCondition(day(hour(45, false, 100), daylight))).toBe(0);
   });
   it("ignores an overcast night around a clear day", () => {
     expect(dayCondition(day(hour(3, false, 100), Array(10).fill(hour(0, true, 5))))).toBe(0);
@@ -32,7 +32,7 @@ describe("dayCondition", () => {
     expect(dayCondition(day(hour(0, false, 0), daylight))).toBe(0);
   });
   it("ignores rain that falls only at night", () => {
-    expect(dayCondition(day(hour(63, false, 100), Array(10).fill(hour(2, true, 50))))).toBe(2);
+    expect(dayCondition(day(hour(63, false, 100), Array(10).fill(hour(2, true, 60))))).toBe(2);
   });
   it("reports the most severe kind of precipitation seen in daylight", () => {
     const daylight = [61, 61, 95, 61, 3, 3, 3, 3, 3, 3].map((c) => hour(c, true, 90));
@@ -48,7 +48,7 @@ describe("dayCondition", () => {
   });
   it("grades the sky by average daylight cloud cover", () => {
     const at = (pct: number) => dayCondition(day(hour(3, false, 100), Array(10).fill(hour(2, true, pct))));
-    expect([5, 12, 20, 25, 40, 87, 88, 100].map(at)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+    expect([5, 25, 26, 40, 50, 51, 87, 88, 100].map(at)).toEqual([0, 0, 1, 1, 1, 2, 2, 3, 3]);
   });
   it("without cloud cover, takes the middle of the hourly sky codes, not the worst", () => {
     const daylight = [3, 0, 0, 0, 0, 0, 1, 1, 2, 3].map((c) => hour(c, true));
@@ -73,11 +73,12 @@ describe("cloud cover helpers", () => {
     expect(effectiveCloud(null, null, null, null)).toBeNull();
     expect(effectiveCloud(null, 10, 20, 100)).toBe(50);
   });
-  it("maps cover to sky codes on the NWS bands", () => {
-    expect([0, 12, 13, 25, 26, 87, 88, 100].map(skyCodeFromCloud)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  it("maps cover to the four sky levels: sunny to 25%, mostly sunny to 50%, mostly cloudy to 87%, then cloudy", () => {
+    expect([0, 25, 26, 50, 51, 87, 88, 100].map(skyCodeFromCloud)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
   });
   it("restates sky-only hours from cloud cover but never overrides precipitation or fog", () => {
-    expect(refineSkyCode(3, 50)).toBe(2);
+    expect(refineSkyCode(3, 50)).toBe(1);
+    expect(refineSkyCode(3, 60)).toBe(2);
     expect(refineSkyCode(0, 95)).toBe(3);
     expect(refineSkyCode(61, 10)).toBe(61);
     expect(refineSkyCode(45, 10)).toBe(45);
@@ -104,7 +105,7 @@ describe("day tiles with hourly sky data", () => {
   it("replaces the 'most severe' daily code with the prevailing daytime condition", () => {
     const codes = [...Array(48)].map((_, i) => (i % 24 < 7 ? 45 : 1)), cover = [...Array(48)].map((_, i) => (i % 24 < 7 ? 100 : 20));
     const days = parseOutlook({ ...daily, hourly: hourly(codes, cover) });
-    expect(days.map((d) => d.code)).toEqual([1, 1]);   // the service's daily codes were 45 (fog) and 3 (overcast)
+    expect(days.map((d) => d.code)).toEqual([0, 0]);   // the service's daily codes were 45 (fog) and 3 (overcast)
     expect(days[0].hi).toBe(71);
   });
   it("keeps each day's hours separate", () => {
@@ -120,7 +121,7 @@ describe("day tiles with hourly sky data", () => {
     const h = hourly([...Array(48)].map(() => 1), [...Array(48)].map(() => 20));
     h.time = h.time.slice(0, 24); h.weather_code = h.weather_code.slice(0, 24); h.is_day = h.is_day.slice(0, 24);
     for (const k of ["cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high"] as const) h[k] = h[k].slice(0, 24);
-    expect(parseOutlook({ ...daily, hourly: h }).map((d) => d.code)).toEqual([1, 3]);
+    expect(parseOutlook({ ...daily, hourly: h }).map((d) => d.code)).toEqual([0, 3]);
   });
 });
 
@@ -132,6 +133,6 @@ describe("hour-by-hour sky in the Forecast screen", () => {
         cloud_cover: [100, 100, 100], cloud_cover_low: [0, 95, 0], cloud_cover_mid: [0, 0, 0], cloud_cover_high: [100, 100, 100] },
       hourly_units: { precipitation: "inch", cloud_cover: "%", cloud_cover_low: "%", cloud_cover_mid: "%", cloud_cover_high: "%" },
     });
-    expect(f.hourly.code).toEqual([2, 3, 61]); // high cloud only -> partly; low overcast -> cloudy; rain unchanged
+    expect(f.hourly.code).toEqual([1, 3, 61]); // high cloud only -> mostly sunny; low overcast -> cloudy; rain unchanged
   });
 });
