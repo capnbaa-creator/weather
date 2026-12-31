@@ -1,0 +1,132 @@
+{
+"features": [
+{
+"properties": {
+"type": "N",
+"typetext": "NON-TSTM WND GST",
+"magnitude": "53",
+"unit": "mph",
+"city": "6 NE Livingston",
+"county": "Park",
+"st": "MT",
+"valid": "2026-12-31T10:26:00Z",
+"remark": "Peak wind.",
+"source": "ASOS/AWOS",
+"lat": 45.7,
+"lon": -110.45
+}
+},
+{
+"properties": {
+"type": "E",
+"typetext": "FLOOD",
+"magnitude": "",
+"unit": null,
+"city": "2 W Piedmont",
+"county": "Alameda",
+"st": "CA",
+"valid": "2026-12-31T10:53:00Z",
+"remark": "Law enforcement reported significant flooding in the roadway at 3601 Telegraph Ave.",
+"source": "Law Enforcement",
+"lat": 37.82,
+"lon": -122.27
+}
+},
+{
+"properties": {
+"type": "S",
+"typetext": "SNOW",
+"magnitude": "7.5",
+"unit": "inch",
+"city": "6 N Perry",
+"county": "Washington",
+"st": "ME",
+"valid": "2026-12-31T05:29:00Z",
+"remark": "&&",
+"source": "Co-Op Observer",
+"lat": 45.06,
+"lon": -67.12
+}
+},
+{
+"properties": {
+"type": "R",
+"typetext": "RAIN",
+"magnitude": "0.91",
+"unit": "inch",
+"city": "Bellevue",
+"county": "Blaine",
+"st": "ID",
+"valid": "2026-12-31T05:00:00Z",
+"remark": "24 hour liquid equivalent. Snowfall was 6 inches that ended Wed morning, then changed to rain.",
+"source": "Co-Op Observer",
+"lat": 43.47,
+"lon": -114.26
+}
+},
+{
+"properties": {
+"type": "H",
+"typetext": "HAIL",
+"magnitude": "0.25",
+"unit": "inch",
+"city": "1 S Tiburon",
+"county": "Marin",
+"st": "CA",
+"valid": "2026-12-31T04:35:00Z",
+"remark": "Video of falling hail sent in via X.",
+"source": "Public",
+"lat": 37.88,
+"lon": -122.46
+}
+},
+{
+"properties": {
+"type": "5",
+"typetext": "FREEZING RAIN",
+"magnitude": "0",
+"unit": "inch",
+"city": "Lolo",
+"county": "Missoula",
+"st": "MT",
+"valid": "2026-12-31T04:15:00Z",
+"remark": "Sidewalks and patios are an ice rink.",
+"source": "Public",
+"lat": 46.76,
+"lon": -114.08
+}
+},
+{
+"properties": {
+"type": "x",
+"typetext": "LANDSLIDE",
+"magnitude": "",
+"unit": null,
+"city": "3 SE Lake Cachuma",
+"county": "Santa Barbara",
+"st": "CA",
+"valid": "2026-12-31T04:04:00Z",
+"remark": "Medium boulder in roadway at Sr154 / Rancho Allegre Rd, vehicles pulled over.",
+"source": "Department of Hig",
+"lat": 34.57,
+"lon": -119.94
+}
+},
+{
+"properties": {
+"type": "O",
+"typetext": "NON-TSTM WND DMG",
+"magnitude": "",
+"unit": null,
+"city": "2 NW Forestville",
+"county": "Sonoma",
+"st": "CA",
+"valid": "2026-12-31T03:30:00Z",
+"remark": "Report of large tree blocking EB lanes at River Rd/Martinelli Rd.",
+"source": "Law Enforcement",
+"lat": 38.5,
+"lon": -122.91
+}
+}
+]
+}

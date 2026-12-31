@@ -1,0 +1,707 @@
+{
+"generated_at": "2026-12-31T14:46:49Z",
+"features": [
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-80.2118060757706,
+23.814182396501618
+]
+},
+"properties": {
+"nexrad": "BYX",
+"storm_id": "A1",
+"azimuth": 120,
+"range": 174,
+"tvs": "NONE",
+"meso": "2",
+"posh": 0,
+"poh": 10,
+"max_size": 0.01,
+"vil": 15,
+"max_dbz": 52,
+"max_dbz_height": 10.9,
+"top": 15.3,
+"drct": 338,
+"sknt": 12,
+"valid": "2026-12-31T14:40:12Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-80.0753331360322,
+23.875170907416962
+]
+},
+"properties": {
+"nexrad": "BYX",
+"storm_id": "X0",
+"azimuth": 116,
+"range": 183,
+"tvs": "NONE",
+"meso": "1",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 13,
+"max_dbz": 51,
+"max_dbz_height": 11.8,
+"top": 16.3,
+"drct": 2,
+"sknt": 17,
+"valid": "2026-12-31T14:40:12Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-79.90464189174217,
+23.936347901153365
+]
+},
+"properties": {
+"nexrad": "BYX",
+"storm_id": "E1",
+"azimuth": 112,
+"range": 196,
+"tvs": "NONE",
+"meso": "3",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 13,
+"max_dbz": 50,
+"max_dbz_height": 13.2,
+"top": 18.2,
+"drct": 4,
+"sknt": 14,
+"valid": "2026-12-31T14:40:12Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-80.280829047041,
+24.074545534075366
+]
+},
+"properties": {
+"nexrad": "BYX",
+"storm_id": "C1",
+"azimuth": 112,
+"range": 155,
+"tvs": "NONE",
+"meso": "1",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 8,
+"max_dbz": 49,
+"max_dbz_height": 9.1,
+"top": 13.1,
+"drct": 327,
+"sknt": 6,
+"valid": "2026-12-31T14:40:12Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-80.22201701021956,
+24.310772292799726
+]
+},
+"properties": {
+"nexrad": "BYX",
+"storm_id": "G1",
+"azimuth": 102,
+"range": 153,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 41,
+"max_dbz_height": 12.6,
+"top": 15.9,
+"drct": 0,
+"sknt": 0,
+"valid": "2026-12-31T14:40:12Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.83651385530081,
+33.870271441040934
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "N1",
+"azimuth": 273,
+"range": 111,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 3,
+"max_dbz": 44,
+"max_dbz_height": 6.1,
+"top": 8.0,
+"drct": 233,
+"sknt": 33,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.6820621328047,
+34.083703970567825
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "R1",
+"azimuth": 287,
+"range": 101,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 42,
+"max_dbz_height": 5.3,
+"top": 7.6,
+"drct": 220,
+"sknt": 25,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.80735005750907,
+34.042673754304765
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "Q1",
+"azimuth": 283,
+"range": 111,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 42,
+"max_dbz_height": 6.0,
+"top": 8.0,
+"drct": 235,
+"sknt": 25,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.78864714955617,
+34.18559986546482
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "T1",
+"azimuth": 291,
+"range": 114,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 43,
+"max_dbz_height": 6.3,
+"top": 8.9,
+"drct": 0,
+"sknt": 0,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.4776710433636,
+34.384256414200344
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "O1",
+"azimuth": 309,
+"range": 100,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 44,
+"max_dbz_height": 5.2,
+"top": 7.4,
+"drct": 295,
+"sknt": 6,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.01086447466514,
+34.202597639671154
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "S1",
+"azimuth": 321,
+"range": 55,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 39,
+"max_dbz_height": 3.6,
+"top": 4.5,
+"drct": 228,
+"sknt": 12,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-117.81015575127797,
+34.291260584485514
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "D1",
+"azimuth": 343,
+"range": 55,
+"tvs": "NONE",
+"meso": "2",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 40,
+"max_dbz_height": 2.2,
+"top": 6.4,
+"drct": 249,
+"sknt": 17,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-118.67710229079216,
+34.31738364361104
+]
+},
+"properties": {
+"nexrad": "SOX",
+"storm_id": "M1",
+"azimuth": 300,
+"range": 111,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 39,
+"max_dbz_height": 6.0,
+"top": 8.2,
+"drct": 231,
+"sknt": 33,
+"valid": "2026-12-31T14:40:21Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.84118216187517,
+37.08786359940438
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "Q1",
+"azimuth": 146,
+"range": 9,
+"tvs": "NONE",
+"meso": "5",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 0,
+"max_dbz": 44,
+"max_dbz_height": 0.3,
+"top": 1.0,
+"drct": 142,
+"sknt": 51,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.48028288632682,
+36.578361437864544
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "T1",
+"azimuth": 150,
+"range": 74,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 46,
+"max_dbz_height": 1.3,
+"top": 3.2,
+"drct": 0,
+"sknt": 0,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.37219356083534,
+37.050514086318834
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "F1",
+"azimuth": 104,
+"range": 48,
+"tvs": "NONE",
+"meso": "2",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 47,
+"max_dbz_height": 2.0,
+"top": 3.3,
+"drct": 224,
+"sknt": 25,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.62221262422322,
+37.32672953863336
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "M1",
+"azimuth": 52,
+"range": 31,
+"tvs": "NONE",
+"meso": "3",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 47,
+"max_dbz_height": 2.4,
+"top": 2.6,
+"drct": 206,
+"sknt": 21,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.51195688138937,
+36.90584717775185
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "Y0",
+"azimuth": 129,
+"range": 44,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 2,
+"max_dbz": 49,
+"max_dbz_height": 1.7,
+"top": 3.1,
+"drct": 222,
+"sknt": 41,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.5115317481386,
+37.81554446988824
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "G1",
+"azimuth": 25,
+"range": 81,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 37,
+"max_dbz_height": 1.7,
+"top": 3.6,
+"drct": 207,
+"sknt": 70,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.29932276665954,
+36.922279145014215
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "V1",
+"azimuth": 116,
+"range": 59,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 45,
+"max_dbz_height": 3.8,
+"top": 5.1,
+"drct": 0,
+"sknt": 0,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-122.33791414624757,
+37.81440820975275
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "P1",
+"azimuth": 332,
+"range": 83,
+"tvs": "NONE",
+"meso": "2",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 42,
+"max_dbz_height": 1.7,
+"top": 4.0,
+"drct": 255,
+"sknt": 6,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-120.60932188755531,
+37.65594150141009
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "O1",
+"azimuth": 64,
+"range": 127,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 1,
+"max_dbz": 41,
+"max_dbz_height": 3.8,
+"top": 7.3,
+"drct": 0,
+"sknt": 0,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.77090414092208,
+36.63387738715809
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "N1",
+"azimuth": 169,
+"range": 59,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 0,
+"max_dbz": 34,
+"max_dbz_height": 6.7,
+"top": 6.7,
+"drct": 203,
+"sknt": 41,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-121.2321482273732,
+37.52659095006411
+]
+},
+"properties": {
+"nexrad": "MUX",
+"storm_id": "J1",
+"azimuth": 55,
+"range": 72,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 0,
+"max_dbz": 35,
+"max_dbz_height": 3.4,
+"top": 3.4,
+"drct": 220,
+"sknt": 47,
+"valid": "2026-12-31T14:36:23Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-120.51211388201783,
+38.094764746381365
+]
+},
+"properties": {
+"nexrad": "DAX",
+"storm_id": "L3",
+"azimuth": 114,
+"range": 111,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 4,
+"max_dbz": 45,
+"max_dbz_height": 5.8,
+"top": 10.5,
+"drct": 229,
+"sknt": 17,
+"valid": "2026-12-31T14:38:47Z"
+}
+},
+{
+"geometry": {
+"type": "Point",
+"coordinates": [
+-120.79323267799457,
+38.476820282659304
+]
+},
+"properties": {
+"nexrad": "DAX",
+"storm_id": "K7",
+"azimuth": 92,
+"range": 77,
+"tvs": "NONE",
+"meso": "NONE",
+"posh": 0,
+"poh": 0,
+"max_size": 0.0,
+"vil": 3,
+"max_dbz": 45,
+"max_dbz_height": 5.5,
+"top": 6.8,
+"drct": 218,
+"sknt": 29,
+"valid": "2026-12-31T14:38:47Z"
+}
+}
+]
+}

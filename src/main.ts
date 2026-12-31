@@ -3,6 +3,8 @@ import "./style.css";
 import { createMap, createStreetsLayer, focusOn, focusPoint } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
+import { createCellLayer, createReportLayer } from "./map/storms";
+import { fetchCellsRaw, fetchReportsRaw, parseCells, parseReports } from "./data/storms";
 import { createLocator } from "./map/locate";
 import { fetchFrontCharts, nearestChart, type FrontChart } from "./data/fronts";
 import { createLayerMenu } from "./ui/layers";
@@ -295,6 +297,31 @@ async function refreshFronts() {
 setInterval(refreshFronts, 15 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshFronts(); });
 
+// ---- Storm cells and storm reports ----
+
+const cellLayer = createCellLayer(map), reportLayer = createReportLayer(map);
+// Measured against successive radar scans: the feed gives the direction a cell comes FROM.
+const CELL_DIRECTION_IS_FROM = true;
+
+let cellRetry: number | undefined;
+async function refreshCells() {
+  if (!cellLayer.isOn()) return;
+  clearTimeout(cellRetry);
+  try {
+    cellLayer.update(parseCells(await fetchCellsRaw(), new Date(), CELL_DIRECTION_IS_FROM));
+  } catch {
+    cellLayer.update([]); // never leave old cell positions on the map as if current
+    cellRetry = window.setTimeout(refreshCells, 20_000); // a single failed request should not blank the layer for minutes
+  }
+}
+async function refreshReports() {
+  if (!reportLayer.isOn()) return;
+  try { reportLayer.update(parseReports(await fetchReportsRaw(), new Date())); } catch { /* keep the reports already shown */ }
+}
+setInterval(refreshCells, 150_000);
+setInterval(refreshReports, 5 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshCells(); refreshReports(); } });
+
 // ---- Layer menu ----
 
 const streetsLayer = createStreetsLayer(map);
@@ -304,6 +331,8 @@ function applyLayer(id: string, on: boolean) {
   else if (id === "streets") streetsLayer.setVisible(on);
   else if (id === "wind") windLayer.setVisible(on);
   else if (id === "warnings") alertLayer.setVisible(on);
+  else if (id === "cells") { cellLayer.setVisible(on); refreshCells(); }
+  else if (id === "reports") { reportLayer.setVisible(on); refreshReports(); }
   else if (id === "fronts") {
     frontsOn = on;
     frontLayer.setVisible(on);
@@ -317,6 +346,8 @@ const LAYERS = [
   { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },
   { id: "wind", label: "Wind", note: "station arrows", on: true },
   { id: "warnings", label: "Warnings", note: "outlines", on: true },
+  { id: "cells", label: "Storm cells", note: "with 60-minute tracks", on: true },
+  { id: "reports", label: "Storm reports", note: "last 12 hours", on: false },
 ];
 const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer);
 for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));
