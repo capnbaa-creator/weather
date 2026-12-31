@@ -40,7 +40,7 @@ function cellPopup(c: StormCell): HTMLElement {
   if (c.vil !== null) box.append(row("VIL", `${c.vil} kg/m²`));
   if (c.mesoRank !== null) box.append(row("Rotation rank", String(c.mesoRank)));
   if (c.tvs) box.append(row("Vortex signature", "flagged"));
-  box.append(block("s-note", "Automated radar detection. The shaded band is where the cell would be over the next 60 minutes at its current speed, widening to allow for a change of heading; bars mark 15, 30, and 45 minutes."));
+  box.append(block("s-note", "Automated radar detection. The shaded band is the projected path over the next 60 minutes at the current speed and heading; bars mark 15, 30, and 45 minutes. Its width follows the typical error of this kind of projection, so some storms will leave it."));
   return box;
 }
 

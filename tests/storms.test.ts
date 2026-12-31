@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellLevel, CONE_SPREAD_DEG, CONE_START_HALF_WIDTH_KM, destination, motionText, parseCells, parseReports, projectCell, trackCone, type StormCell } from "../src/data/storms";
+import { cellLevel, coneHalfWidthKm, destination, motionText, parseCells, parseReports, projectCell, trackCone, type StormCell } from "../src/data/storms";
 import { readSavedLayers } from "../src/ui/layers";
 import cells from "./fixtures/iem_storm_cells.json";
 import reports from "./fixtures/iem_storm_reports.json";
@@ -151,13 +151,21 @@ describe("projected path cone", () => {
   it("has an edge for the cell now and for 15, 30, 45, and 60 minutes", () => {
     expect(cone.map((e) => e.minutes)).toEqual([0, 15, 30, 45, 60]);
   });
-  it("starts about as wide as a storm core and widens steadily with time", () => {
+  it("is 10 km wide at the cell and widens by 10 km every 15 minutes, to 50 km at an hour", () => {
+    expect([0, 15, 30, 45, 60].map(coneHalfWidthKm)).toEqual([5, 10, 15, 20, 25]);
     const widths = cone.map((e) => km(e.left, e.right));
-    expect(widths[0]).toBeCloseTo(2 * CONE_START_HALF_WIDTH_KM, 1);
-    for (let i = 1; i < widths.length; i++) expect(widths[i]).toBeGreaterThan(widths[i - 1]);
-    const expected = 2 * (CONE_START_HALF_WIDTH_KM + 64.37 * Math.tan((CONE_SPREAD_DEG * Math.PI) / 180));
-    expect(widths[4]).toBeCloseTo(expected, 0); // about 35 km across at 60 minutes
-    expect(widths[2] - widths[0]).toBeCloseTo((widths[4] - widths[0]) / 2, 1);
+    [10, 20, 30, 40, 50].forEach((w, i) => expect(widths[i]).toBeCloseTo(w, 0));
+  });
+  it("matches the NWS default warning polygon's end width at 30 minutes", () => {
+    expect(coneHalfWidthKm(30)).toBe(15); // WarnGen: 15 km either side of the projected end point
+  });
+  it("is at least as wide as the tracking algorithm's published mean position error at every time", () => {
+    const meanErrorKm: Record<number, number> = { 15: 5.0, 30: 9.9, 45: 15.2, 60: 22.8 }; // Johnson et al. 1998, Table 6
+    for (const [min, err] of Object.entries(meanErrorKm)) expect(coneHalfWidthKm(Number(min))).toBeGreaterThanOrEqual(err);
+  });
+  it("has the same width for slow and fast storms: uncertainty grows with time, not distance", () => {
+    const slow = trackCone(cell({ towardDeg: 0, speedMph: 10 }))!, fast = trackCone(cell({ towardDeg: 0, speedMph: 60 }))!;
+    for (let i = 0; i < slow.length; i++) expect(km(slow[i].left, slow[i].right)).toBeCloseTo(km(fast[i].left, fast[i].right), 0);
   });
   it("is centred on the straight-line projection at every time", () => {
     for (const e of cone) {

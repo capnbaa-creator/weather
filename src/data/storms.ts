@@ -55,10 +55,21 @@ export function projectCell(c: StormCell, minutes: number): [number, number] | n
   return destination(c.lat, c.lon, c.towardDeg, c.speedMph * 1.609344 * (minutes / 60));
 }
 
-// Shape of the projected-path cone. The feed gives no uncertainty, so these are chosen values:
-// the cone starts about as wide as a storm core and widens to allow for a change of heading.
-export const CONE_START_HALF_WIDTH_KM = 4;
-export const CONE_SPREAD_DEG = 12;
+// Shape of the projected-path band. It widens with TIME, not distance, because that is how both
+// forecasting practice and measured tracking error behave: neither depends on how fast the storm moves.
+//  - NWS WarnGen's default warning polygon is a trapezoid 20 km wide at the storm and 30 km wide at
+//    the projected end point (10 km and 15 km either side), whatever the storm's speed.
+//  - Johnson et al. (1998, Weather and Forecasting 13, 263-276, Table 6) measured the mean position
+//    error of this same NEXRAD tracking algorithm as about 5, 10, 15, and 23 km at 15, 30, 45, and 60 min.
+// The band is 5 km either side at the cell and grows 1 km every 3 minutes: 10 km at 15 min, 15 km at
+// 30 min (the NWS default's end width), and 25 km at 60 min (just over the measured mean error).
+export const CONE_START_HALF_WIDTH_KM = 5;
+export const CONE_GROWTH_KM_PER_MIN = 1 / 3;
+
+/** Half-width of the band, in km, `minutes` ahead. */
+export function coneHalfWidthKm(minutes: number): number {
+  return CONE_START_HALF_WIDTH_KM + CONE_GROWTH_KM_PER_MIN * minutes;
+}
 
 export interface ConeEdge { minutes: number; left: [number, number]; right: [number, number] }
 
@@ -69,10 +80,10 @@ export interface ConeEdge { minutes: number; left: [number, number]; right: [num
  */
 export function trackCone(c: StormCell, minutes: number[] = [0, 15, 30, 45, 60]): ConeEdge[] | null {
   if (c.towardDeg === null || c.speedMph === null || c.speedMph < 3) return null;
-  const toward = c.towardDeg, kmPerMin = (c.speedMph * 1.609344) / 60, tan = Math.tan((CONE_SPREAD_DEG * Math.PI) / 180);
+  const toward = c.towardDeg, kmPerMin = (c.speedMph * 1.609344) / 60;
   return minutes.map((m) => {
-    const along = kmPerMin * m, half = CONE_START_HALF_WIDTH_KM + along * tan;
-    const [lat, lon] = destination(c.lat, c.lon, toward, along);
+    const half = coneHalfWidthKm(m);
+    const [lat, lon] = destination(c.lat, c.lon, toward, kmPerMin * m);
     return { minutes: m, left: destination(lat, lon, toward - 90, half), right: destination(lat, lon, toward + 90, half) };
   });
 }
