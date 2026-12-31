@@ -2,7 +2,7 @@
 
 import { compass16 } from "../lib/units";
 
-const BASE = "https://mesonet.agron.iastate.edu/geojson";
+import { iemJson } from "./iem";
 const KT_TO_MPH = 1.150779;
 
 export interface StormCell {
@@ -149,11 +149,5 @@ export function parseReports(json: unknown, now: Date, maxAgeHours = 12): StormR
   return out.sort((a, b) => b.time.getTime() - a.time.getTime());
 }
 
-async function get(url: string): Promise<unknown> {
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Mesonet returned ${res.status}`);
-  return res.json();
-}
-
-export const fetchCellsRaw = () => get(`${BASE}/nexrad_attr.geojson`);
-export const fetchReportsRaw = (hours = 12) => get(`${BASE}/lsr.geojson?hours=${hours}`);
+export const fetchCellsRaw = () => iemJson("/geojson/nexrad_attr.geojson", { cache: "no-store" });
+export const fetchReportsRaw = (hours = 12) => iemJson(`/geojson/lsr.geojson?hours=${hours}`, { cache: "no-store" });

@@ -29,5 +29,5 @@ describe("HRRR run metadata", () => {
 });
 
 it("builds a Leaflet tile template", () => {
-  expect(tileUrl("x")).toBe("https://mesonet.agron.iastate.edu/cache/tile.py/1.0.0/x/{z}/{x}/{y}.png");
+  expect(tileUrl("x")).toBe("https://iem.weather.im/cache/tile.py/1.0.0/x/{z}/{x}/{y}.png");
 });

@@ -1,6 +1,8 @@
 import { ktToMph, mbToInHg } from "../lib/units";
 
-const BASE = "https://mesonet.agron.iastate.edu/api/1";
+import { iemJson } from "./iem";
+
+const API = "/api/1";
 
 export interface Observation {
   time: Date;
@@ -92,22 +94,16 @@ export function historyDates(now: Date, utcOffsetMin: number, hours = 4): string
   return [...new Set([day(now.getTime() - hours * 3_600_000), day(now.getTime())])];
 }
 
-async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Mesonet returned ${res.status}`);
-  return res.json();
-}
-
 export async function fetchCurrents(iemIds: string[]): Promise<Map<string, Current>> {
   const q = iemIds.map((id) => `station=${encodeURIComponent(id)}`).join("&");
-  return parseCurrents(await getJson(`${BASE}/currents.json?${q}`));
+  return parseCurrents(await iemJson(`${API}/currents.json?${q}`));
 }
 
 /** The last `hours` hours of reports for one station, newest first. */
 export async function fetchHistory(id: string, current: Current, hours = 4): Promise<Observation[]> {
   const now = new Date();
   const days = await Promise.all(historyDates(now, current.utcOffsetMin, hours).map((date) =>
-    getJson(`${BASE}/obhistory.json?station=${encodeURIComponent(id)}&network=${encodeURIComponent(current.network)}&date=${date}`)
+    iemJson(`${API}/obhistory.json?station=${encodeURIComponent(id)}&network=${encodeURIComponent(current.network)}&date=${date}`)
       .then(parseHistory)));
   // History is cached for up to 10 minutes, so include the newest report explicitly.
   return mergeHistory([[current.obs], ...days], now.getTime() - hours * 3_600_000);

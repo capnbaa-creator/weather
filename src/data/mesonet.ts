@@ -1,6 +1,6 @@
 import { parseMesonetStamp } from "../lib/time";
 
-const BASE = "https://mesonet.agron.iastate.edu";
+import { IEM, iemJson } from "./iem";
 
 /** Extract the valid time of the latest national composite from Mesonet's tms.json payload. */
 export function parseLatestComposite(json: unknown): Date {
@@ -11,9 +11,7 @@ export function parseLatestComposite(json: unknown): Date {
 }
 
 export async function fetchLatestComposite(): Promise<Date> {
-  const res = await fetch(`${BASE}/json/tms.json`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Mesonet returned ${res.status}`);
-  return parseLatestComposite(await res.json());
+  return parseLatestComposite(await iemJson("/json/tms.json", { cache: "no-store" }));
 }
 
 /** Read the model run (init) time from one HRRR frame's metadata file. */
@@ -34,15 +32,12 @@ export function pickCompleteRun(firstFrameInit: Date, lastFrameInit: Date): Date
 }
 
 export async function fetchHrrrInit(): Promise<Date> {
-  const get = async (minute: string) => {
-    const res = await fetch(`${BASE}/data/gis/images/4326/hrrr/refd_${minute}.json`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Mesonet returned ${res.status}`);
-    return parseHrrrInit(await res.json());
-  };
+  const get = async (minute: string) =>
+    parseHrrrInit(await iemJson(`/data/gis/images/4326/hrrr/refd_${minute}.json`, { cache: "no-store" }));
   const [first, last] = await Promise.all([get("0000"), get("1080")]);
   return pickCompleteRun(first, last);
 }
 
 export function tileUrl(layer: string): string {
-  return `${BASE}/cache/tile.py/1.0.0/${layer}/{z}/{x}/{y}.png`;
+  return `${IEM}/cache/tile.py/1.0.0/${layer}/{z}/{x}/{y}.png`;
 }
