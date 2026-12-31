@@ -345,8 +345,8 @@ const LAYERS = [
   { id: "streets", label: "Streets", note: "highways and major roads", on: true },
   { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },
   { id: "wind", label: "Wind", note: "station arrows", on: true },
-  { id: "warnings", label: "Warnings", note: "outlines", on: true },
-  { id: "cells", label: "Storm cells", note: "with 60-minute tracks", on: true },
+  { id: "warnings", label: "Alert areas", note: "warning outlines", on: false },
+  { id: "cells", label: "Storm cells", note: "with 60-minute paths", on: true },
   { id: "reports", label: "Storm reports", note: "last 12 hours", on: false },
 ];
 const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer);

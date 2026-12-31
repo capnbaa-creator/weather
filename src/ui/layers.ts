@@ -2,13 +2,29 @@ import { el } from "./sheet";
 
 export interface LayerItem { id: string; label: string; note?: string; on: boolean }
 
-const KEY = "weather.layers.v1";
+const KEY = "weather.layers.v2";
+const OLD_KEY = "weather.layers.v1";
+
+/**
+ * Stored layer choices. Choices saved by the previous version are carried over, except alert
+ * areas, which are now off unless turned on again.
+ */
+export function readSavedLayers(current: string | null, previous: string | null): Record<string, boolean> {
+  const parse = (raw: string | null): Record<string, boolean> | null => {
+    try { const j = JSON.parse(raw ?? "null"); return j && typeof j === "object" && !Array.isArray(j) ? j : null; } catch { return null; }
+  };
+  const now = parse(current);
+  if (now) return now;
+  const old = parse(previous);
+  return old ? { ...old, warnings: false } : {};
+}
 
 /** Small menu of map layer toggles. Choices persist on this device. */
 export function createLayerMenu(button: HTMLButtonElement, panel: HTMLElement, items: LayerItem[], onChange: (id: string, on: boolean) => void) {
   let saved: Record<string, boolean> = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") ?? {}; } catch { /* storage unavailable or corrupt: use defaults */ }
+  try { saved = readSavedLayers(localStorage.getItem(KEY), localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } catch { /* storage unavailable: use defaults */ }
   const state = new Map(items.map((i) => [i.id, typeof saved[i.id] === "boolean" ? saved[i.id] : i.on]));
+  if (Object.keys(saved).length) { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(state))); } catch { /* not persisted */ } }
 
   panel.replaceChildren(el("div", "ly-title", "Map layers"));
   for (const item of items) {

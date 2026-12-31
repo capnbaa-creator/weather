@@ -1,5 +1,5 @@
 import L from "leaflet";
-import { cellLevel, motionText, projectCell, type CellLevel, type StormCell, type StormReport } from "../data/storms";
+import { cellLevel, motionText, trackCone, type CellLevel, type StormCell, type StormReport } from "../data/storms";
 import { ageMinutes, formatTime } from "../lib/time";
 
 // Shape and letter carry the meaning as well as color.
@@ -40,7 +40,7 @@ function cellPopup(c: StormCell): HTMLElement {
   if (c.vil !== null) box.append(row("VIL", `${c.vil} kg/m²`));
   if (c.mesoRank !== null) box.append(row("Rotation rank", String(c.mesoRank)));
   if (c.tvs) box.append(row("Vortex signature", "flagged"));
-  box.append(block("s-note", "Automated radar detection. The track assumes the cell keeps its current speed and heading; ticks mark 15, 30, 45, and 60 minutes."));
+  box.append(block("s-note", "Automated radar detection. The shaded band is where the cell would be over the next 60 minutes at its current speed, widening to allow for a change of heading; bars mark 15, 30, and 45 minutes."));
   return box;
 }
 
@@ -64,13 +64,14 @@ export function createCellLayer(map: L.Map) {
     for (const c of [...cells].sort((a, b) => order.indexOf(cellLevel(a)) - order.indexOf(cellLevel(b)))) {
       const level = cellLevel(c), style = CELL_STYLE[level];
       if (level !== "weak") {
-        const end = projectCell(c, 60);
-        if (end) {
-          L.polyline([[c.lat, c.lon], end], { color: style.color, weight: 2, opacity: 0.9, dashArray: "5 5", interactive: false }).addTo(group);
-          for (const m of [15, 30, 45, 60]) {
-            const p = projectCell(c, m)!;
-            L.circleMarker(p, { radius: m === 60 ? 3.5 : 2.5, color: "#10151c", weight: 1, fillColor: style.color, fillOpacity: 1, interactive: false }).addTo(group);
-          }
+        const cone = trackCone(c);
+        if (cone) {
+          // A trapezoid from the cell to its 60-minute position, widening with time.
+          const first = cone[0], last = cone[cone.length - 1];
+          L.polygon([first.left, last.left, last.right, first.right], { color: style.color, weight: 1.5, opacity: 0.9, fillColor: style.color, fillOpacity: 0.14, interactive: false }).addTo(group);
+          // Cross-bars at 15, 30, and 45 minutes.
+          for (const edge of cone.slice(1, -1))
+            L.polyline([edge.left, edge.right], { color: style.color, weight: 1, opacity: 0.8, interactive: false }).addTo(group);
         }
       }
       const icon = L.divIcon({

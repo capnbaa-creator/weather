@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cellLevel, destination, motionText, parseCells, parseReports, projectCell, type StormCell } from "../src/data/storms";
+import { cellLevel, CONE_SPREAD_DEG, CONE_START_HALF_WIDTH_KM, destination, motionText, parseCells, parseReports, projectCell, trackCone, type StormCell } from "../src/data/storms";
+import { readSavedLayers } from "../src/ui/layers";
 import cells from "./fixtures/iem_storm_cells.json";
 import reports from "./fixtures/iem_storm_reports.json";
 
@@ -139,5 +140,53 @@ describe("storm reports (saved feed)", () => {
     expect(parseReports(reports, NOW, 6).length).toBeLessThan(8);
     expect(parseReports({ features: [null, { properties: { typetext: "HAIL" } }, { properties: { lat: 1, lon: 2, valid: "2026-12-31T14:00:00Z" } }] }, NOW)).toEqual([]);
     expect(() => parseReports(null, NOW)).toThrow();
+  });
+});
+
+describe("projected path cone", () => {
+  const km = (a: [number, number], b: [number, number]) =>
+    Math.hypot((a[1] - b[1]) * 111.32 * Math.cos((a[0] * Math.PI) / 180), (a[0] - b[0]) * 110.57);
+  const north = cell({ towardDeg: 0, speedMph: 40 }); // 64.4 km in an hour
+  const cone = trackCone(north)!;
+  it("has an edge for the cell now and for 15, 30, 45, and 60 minutes", () => {
+    expect(cone.map((e) => e.minutes)).toEqual([0, 15, 30, 45, 60]);
+  });
+  it("starts about as wide as a storm core and widens steadily with time", () => {
+    const widths = cone.map((e) => km(e.left, e.right));
+    expect(widths[0]).toBeCloseTo(2 * CONE_START_HALF_WIDTH_KM, 1);
+    for (let i = 1; i < widths.length; i++) expect(widths[i]).toBeGreaterThan(widths[i - 1]);
+    const expected = 2 * (CONE_START_HALF_WIDTH_KM + 64.37 * Math.tan((CONE_SPREAD_DEG * Math.PI) / 180));
+    expect(widths[4]).toBeCloseTo(expected, 0); // about 35 km across at 60 minutes
+    expect(widths[2] - widths[0]).toBeCloseTo((widths[4] - widths[0]) / 2, 1);
+  });
+  it("is centred on the straight-line projection at every time", () => {
+    for (const e of cone) {
+      const mid: [number, number] = [(e.left[0] + e.right[0]) / 2, (e.left[1] + e.right[1]) / 2];
+      const centre = e.minutes === 0 ? [north.lat, north.lon] as [number, number] : projectCell(north, e.minutes)!;
+      expect(km(mid, centre)).toBeLessThan(0.2);
+    }
+  });
+  it("puts the left edge on the left of the direction of travel", () => {
+    expect(cone[4].left[1]).toBeLessThan(cone[4].right[1]);             // heading north: left is west
+    const east = trackCone(cell({ towardDeg: 90, speedMph: 40 }))!;
+    expect(east[4].left[0]).toBeGreaterThan(east[4].right[0]);           // heading east: left is north
+  });
+  it("is longer for a faster cell and absent for a stationary one", () => {
+    const fast = trackCone(cell({ towardDeg: 0, speedMph: 60 }))!;
+    expect(fast[4].left[0]).toBeGreaterThan(cone[4].left[0]);
+    expect(trackCone(cell({ speedMph: 2 }))).toBeNull();
+    expect(trackCone(cell({ towardDeg: null }))).toBeNull();
+  });
+});
+
+describe("saved layer choices", () => {
+  it("uses the current version's choices as they are", () => {
+    expect(readSavedLayers('{"warnings":true,"fronts":true}', '{"warnings":false}')).toEqual({ warnings: true, fronts: true });
+  });
+  it("carries the previous version's choices over, with alert areas turned off", () => {
+    expect(readSavedLayers(null, '{"radar":true,"fronts":true,"warnings":true,"wind":false}')).toEqual({ radar: true, fronts: true, warnings: false, wind: false });
+  });
+  it("falls back to defaults when nothing usable is stored", () => {
+    for (const raw of [null, "", "not json", "[]", "5"]) expect(readSavedLayers(raw, raw)).toEqual({});
   });
 });

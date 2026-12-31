@@ -55,6 +55,28 @@ export function projectCell(c: StormCell, minutes: number): [number, number] | n
   return destination(c.lat, c.lon, c.towardDeg, c.speedMph * 1.609344 * (minutes / 60));
 }
 
+// Shape of the projected-path cone. The feed gives no uncertainty, so these are chosen values:
+// the cone starts about as wide as a storm core and widens to allow for a change of heading.
+export const CONE_START_HALF_WIDTH_KM = 4;
+export const CONE_SPREAD_DEG = 12;
+
+export interface ConeEdge { minutes: number; left: [number, number]; right: [number, number] }
+
+/**
+ * The cell's projected path as a widening band: for each time, the points to the left and right of
+ * the expected position that bound where the cell may be. Joining the first and last edges gives a
+ * trapezoid; the edges between mark the intermediate times. Null if the cell has no usable motion.
+ */
+export function trackCone(c: StormCell, minutes: number[] = [0, 15, 30, 45, 60]): ConeEdge[] | null {
+  if (c.towardDeg === null || c.speedMph === null || c.speedMph < 3) return null;
+  const toward = c.towardDeg, kmPerMin = (c.speedMph * 1.609344) / 60, tan = Math.tan((CONE_SPREAD_DEG * Math.PI) / 180);
+  return minutes.map((m) => {
+    const along = kmPerMin * m, half = CONE_START_HALF_WIDTH_KM + along * tan;
+    const [lat, lon] = destination(c.lat, c.lon, toward, along);
+    return { minutes: m, left: destination(lat, lon, toward - 90, half), right: destination(lat, lon, toward + 90, half) };
+  });
+}
+
 /** "NE at 33 mph", from the direction of travel. */
 export function motionText(c: StormCell): string {
   if (c.towardDeg === null || c.speedMph === null) return "not reported";
