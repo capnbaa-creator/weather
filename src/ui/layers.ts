@@ -20,13 +20,50 @@ export function readSavedLayers(current: string | null, previous: string | null)
 }
 
 /** Small menu of map layer toggles. Choices persist on this device. */
-export function createLayerMenu(button: HTMLButtonElement, panel: HTMLElement, items: LayerItem[], onChange: (id: string, on: boolean) => void) {
+export interface ChoiceGroup {
+  title: string;
+  storageKey: string;
+  options: { id: string; label: string; note?: string }[];
+  initial: string;
+  onChoose: (id: string) => void;
+}
+
+/** The stored choice if it is still one of the options, otherwise the default. */
+export function readChoice(raw: string | null, options: { id: string }[], fallback: string): string {
+  return raw !== null && options.some((o) => o.id === raw) ? raw : fallback;
+}
+
+export function createLayerMenu(button: HTMLButtonElement, panel: HTMLElement, items: LayerItem[], onChange: (id: string, on: boolean) => void, choice?: ChoiceGroup) {
   let saved: Record<string, boolean> = {};
   try { saved = readSavedLayers(localStorage.getItem(KEY), localStorage.getItem(OLD_KEY)); localStorage.removeItem(OLD_KEY); } catch { /* storage unavailable: use defaults */ }
   const state = new Map(items.map((i) => [i.id, typeof saved[i.id] === "boolean" ? saved[i.id] : i.on]));
   if (Object.keys(saved).length) { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(state))); } catch { /* not persisted */ } }
 
-  panel.replaceChildren(el("div", "ly-title", "Map layers"));
+  panel.replaceChildren();
+  let chosen = choice?.initial ?? "";
+  if (choice) {
+    try { chosen = readChoice(localStorage.getItem(choice.storageKey), choice.options, choice.initial); } catch { /* storage unavailable */ }
+    panel.append(el("div", "ly-title", choice.title));
+    for (const o of choice.options) {
+      const row = el("label", "ly-row");
+      const radio = el("input");
+      radio.type = "radio";
+      radio.name = choice.storageKey;
+      radio.checked = o.id === chosen;
+      radio.addEventListener("change", () => {
+        if (!radio.checked) return;
+        chosen = o.id;
+        try { localStorage.setItem(choice.storageKey, o.id); } catch { /* not persisted */ }
+        choice.onChoose(o.id);
+      });
+      const text = el("span", "ly-text");
+      text.append(el("span", undefined, o.label));
+      if (o.note) text.append(el("span", "ly-note", o.note));
+      row.append(radio, text);
+      panel.append(row);
+    }
+  }
+  panel.append(el("div", "ly-title", "Map layers"));
   for (const item of items) {
     const row = el("label", "ly-row");
     const box = el("input");
@@ -50,5 +87,5 @@ export function createLayerMenu(button: HTMLButtonElement, panel: HTMLElement, i
   document.addEventListener("click", () => setOpen(false));
   setOpen(false);
 
-  return { isOn: (id: string) => state.get(id) ?? false };
+  return { isOn: (id: string) => state.get(id) ?? false, choice: () => chosen };
 }

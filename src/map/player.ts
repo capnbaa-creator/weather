@@ -3,6 +3,8 @@ import { tileUrl } from "../data/mesonet";
 import type { Frame } from "../lib/timeline";
 
 const OPACITY = 0.75;
+/** A single radar's layer, as opposed to the national composite or the model. */
+const isSiteLayer = (name: string) => name.startsWith("ridge::") && !name.startsWith("ridge::USCOMP");
 
 /**
  * Shows one timeline frame at a time. Only the current frame and its neighbours are kept
@@ -17,7 +19,8 @@ export function createRadarPlayer(map: L.Map) {
     let layer = layers.get(name);
     if (!layer) {
       layer = L.tileLayer(tileUrl(name), {
-        opacity: 0, maxNativeZoom: 10,
+        // The national mosaic and the model are coarse; a single radar's own data is worth drawing two levels finer.
+        opacity: 0, maxNativeZoom: isSiteLayer(name) ? 12 : 10,
         attribution: "Radar &amp; HRRR: Iowa Environmental Mesonet / NWS",
       }).addTo(map);
       layers.set(name, layer);

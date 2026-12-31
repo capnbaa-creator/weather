@@ -40,6 +40,24 @@ export function buildFcstFrames(latestObs: Date, init: Date): Frame[] {
   return frames;
 }
 
+// Single-site products: super-resolution base reflectivity, and storm-relative radial velocity.
+export type SiteProduct = "N0B" | "N0S";
+
+export function siteLayer(siteId: string, product: SiteProduct, valid: Date): string {
+  return `ridge::${siteId}-${product}-${mesonetStamp(valid)}`;
+}
+
+/** Observed frames for one radar at its actual scan times (the most recent `max`), oldest first. */
+export function buildSiteFrames(siteId: string, product: SiteProduct, scans: Date[], max = 30): Frame[] {
+  return scans.slice(-max).map((valid) => ({ kind: "obs" as const, layer: siteLayer(siteId, product, valid), valid }));
+}
+
+/** Observed frames followed, optionally, by forecast frames after the last observation. */
+export function assembleTimeline(obs: Frame[], hrrrInit: Date | null, withForecast: boolean): Frame[] {
+  const last = obs[obs.length - 1];
+  return [...obs, ...(withForecast && hrrrInit && last ? buildFcstFrames(last.valid, hrrrInit) : [])];
+}
+
 export function buildTimeline(latestObs: Date, hrrrInit: Date | null): Frame[] {
   return [...buildObsFrames(latestObs), ...(hrrrInit ? buildFcstFrames(latestObs, hrrrInit) : [])];
 }

@@ -41,3 +41,48 @@ export async function fetchHrrrInit(): Promise<Date> {
 export function tileUrl(layer: string): string {
   return `${IEM}/cache/tile.py/1.0.0/${layer}/{z}/{x}/{y}.png`;
 }
+
+// ---- Single-site radar ----
+
+export interface RadarSite { id: string; name: string; lat: number; lon: number } // id without the leading K, e.g. "NQA"
+
+/** WSR-88D (NEXRAD) sites from Mesonet's list of radars near a point. Airport terminal radars and the composite are left out. */
+export function parseRadars(json: unknown): RadarSite[] {
+  const radars = (json as { radars?: any[] } | null)?.radars;
+  if (!Array.isArray(radars)) throw new Error("Bad radar list");
+  return radars.flatMap((r) =>
+    r?.type === "NEXRAD" && typeof r.id === "string" && typeof r.lat === "number" && typeof r.lon === "number"
+      ? [{ id: r.id, name: String(r.name ?? r.id), lat: r.lat, lon: r.lon }] : []);
+}
+
+/** The site closest to a point, or null if the list is empty. */
+export function nearestRadar(sites: RadarSite[], lat: number, lon: number): RadarSite | null {
+  const d2 = (s: RadarSite) => ((s.lon - lon) * Math.cos((lat * Math.PI) / 180)) ** 2 + (s.lat - lat) ** 2;
+  return sites.reduce<RadarSite | null>((best, s) => (!best || d2(s) < d2(best) ? s : best), null);
+}
+
+/** Scan times from Mesonet's scan list, oldest first, without repeats. Times are given to the minute, in UTC. */
+export function parseScans(json: unknown): Date[] {
+  const scans = (json as { scans?: any[] } | null)?.scans;
+  if (!Array.isArray(scans)) throw new Error("Bad scan list");
+  const times = new Set<number>();
+  for (const s of scans) {
+    const m = typeof s?.ts === "string" ? /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})Z$/.exec(s.ts) : null;
+    if (m) times.add(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]));
+  }
+  return [...times].sort((a, b) => a - b).map((t) => new Date(t));
+}
+
+const minuteStamp = (d: Date) => d.toISOString().slice(0, 16) + "Z";
+
+export async function fetchNearestRadar(lat: number, lon: number): Promise<RadarSite | null> {
+  const start = minuteStamp(new Date(Date.now() - 3_600_000));
+  return nearestRadar(parseRadars(await iemJson(`/json/radar.py?operation=available&lat=${lat.toFixed(3)}&lon=${lon.toFixed(3)}&start=${start}`)), lat, lon);
+}
+
+/** Scan times for one site and product over the last `hours` hours. */
+export async function fetchScans(siteId: string, product: string, hours = 2): Promise<Date[]> {
+  const end = new Date(), start = new Date(end.getTime() - hours * 3_600_000);
+  const q = `operation=list&radar=${encodeURIComponent(siteId)}&product=${encodeURIComponent(product)}&start=${minuteStamp(start)}&end=${minuteStamp(end)}`;
+  return parseScans(await iemJson(`/json/radar.py?${q}`, { cache: "no-store" }));
+}

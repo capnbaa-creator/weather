@@ -24,8 +24,8 @@ import { createLocalSheet } from "./ui/local";
 import { fetchOutlook, fetchSky, fromToday, skyToday, type DayOutlook, type SkyDay } from "./data/outlook";
 import { renderOutlook } from "./ui/outlook";
 import { createRadarPlayer } from "./map/player";
-import { fetchHrrrInit, fetchLatestComposite } from "./data/mesonet";
-import { buildTimeline, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
+import { fetchHrrrInit, fetchLatestComposite, fetchNearestRadar, fetchScans, type RadarSite } from "./data/mesonet";
+import { assembleTimeline, buildObsFrames, buildSiteFrames, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
 import { ageMinutes, displayZone, formatTime, formatOffset, setDisplayZone } from "./lib/time";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -58,6 +58,14 @@ let updateFailed = false;
 let playTimer: number | undefined;
 let waited = 0;
 
+// Radar view: the national mosaic, or the nearest single radar's reflectivity or velocity.
+type RadarView = "national" | "site" | "velocity";
+let radarView: RadarView = "national";
+let radarSite: RadarSite | null = null;   // nearest radar to the place shown, once looked up
+let radarSiteFor: unknown = null;         // the place that lookup was for
+let showingSite: RadarSite | null = null; // the radar actually on screen (null while showing the mosaic)
+let timelineKey = "";
+
 function render() {
   if (!frames.length) {
     statusMain.textContent = updateFailed ? "Radar unavailable" : "Loading…";
@@ -66,13 +74,16 @@ function render() {
   const f = frames[index], now = new Date();
   const forecast = f.kind === "fcst";
   panel.classList.toggle("forecast", forecast);
-  badge.textContent = forecast ? "FORECAST" : "RADAR";
+  const local = showingSite ? `K${showingSite.id}` : "";
+  badge.textContent = forecast ? "FORECAST" : showingSite ? (radarView === "velocity" ? `VELOCITY ${local}` : `RADAR ${local}`) : "RADAR";
   statusMain.textContent = formatTime(f.valid, now);
   let sub = formatOffset(f.valid, now);
   if (forecast && hrrrInit) sub += ` · HRRR model, ${formatTime(hrrrInit, now)} run`;
+  else if (showingSite && radarView === "velocity") sub += " · green toward the radar, red away";
+  else if (!showingSite && radarView !== "national") sub += " · local radar unavailable, showing national";
   if (updateFailed) sub += " · update failed";
   statusSub.textContent = sub;
-  // A healthy composite is under ~10 minutes old; flag stale data or failed updates.
+  // Healthy radar data is under ~10 minutes old; flag stale data or failed updates.
   panel.classList.toggle("stale", updateFailed || (latestObs !== null && ageMinutes(latestObs, now) > 15));
 }
 
@@ -116,19 +127,45 @@ playBtn.addEventListener("click", () => {
 scrub.addEventListener("input", () => { stop(); select(Number(scrub.value)); });
 nowBtn.addEventListener("click", () => { stop(); select(nowIndex(frames)); });
 
+/** Observed frames from the nearest single radar, or null if that view is not selected or not available. */
+async function siteFrames(): Promise<{ site: RadarSite; frames: Frame[] } | null> {
+  if (radarView === "national" || !active) return null;
+  try {
+    if (radarSiteFor !== active) {
+      const place = active;
+      const found = await fetchNearestRadar(place.lat, place.lon);
+      if (place !== active) return null;
+      radarSite = found;
+      radarSiteFor = place;
+    }
+    if (!radarSite) return null;
+    const product = radarView === "velocity" ? "N0S" : "N0B";
+    const scans = await fetchScans(radarSite.id, product);
+    return scans.length ? { site: radarSite, frames: buildSiteFrames(radarSite.id, product, scans) } : null;
+  } catch {
+    return null; // fall back to the national mosaic rather than show nothing
+  }
+}
+
 async function refresh() {
   try {
     // Forecast frames are optional: radar still works if the model metadata is unavailable.
-    const [obs, init] = await Promise.all([fetchLatestComposite(), fetchHrrrInit().catch(() => hrrrInit)]);
+    const [local, init] = await Promise.all([siteFrames(), fetchHrrrInit().catch(() => hrrrInit)]);
+    const obs = local ? local.frames : buildObsFrames(await fetchLatestComposite());
+    // Velocity has no forecast counterpart, so its timeline stops at the latest scan.
+    const next = assembleTimeline(obs, init, !(local && radarView === "velocity"));
     updateFailed = false;
-    if (obs.getTime() !== latestObs?.getTime() || init?.getTime() !== hrrrInit?.getTime()) {
+    const key = next.map((f) => f.layer).join("|");
+    if (key !== timelineKey) {
       const atNow = !frames.length || index === nowIndex(frames);
       const viewing = frames[index]?.valid;
-      latestObs = obs;
+      timelineKey = key;
+      showingSite = local ? local.site : null;
+      latestObs = obs[obs.length - 1].valid;
       hrrrInit = init;
-      frames = buildTimeline(obs, init);
+      frames = next;
       scrub.max = String(frames.length - 1);
-      scrub.style.setProperty("--now", `${(nowIndex(frames) / (frames.length - 1)) * 100}%`);
+      scrub.style.setProperty("--now", `${frames.length > 1 ? (nowIndex(frames) / (frames.length - 1)) * 100 : 100}%`);
       // Follow the newest radar frame if the user was on it; otherwise hold their place in time.
       select(atNow || !viewing ? nowIndex(frames) : nearestIndex(frames, viewing));
       return;
@@ -387,9 +424,19 @@ const LAYERS = [
   { id: "warnings", label: "Alert areas", note: "warning outlines", on: false },
   { id: "cells", label: "Storm cells", note: "with 60-minute paths", on: true },
   { id: "reports", label: "Storm reports", note: "last 12 hours", on: false },
-  { id: "outlook", label: "Severe outlook", note: "today's risk areas, watches", on: false },
+  { id: "outlook", label: "Severe outlook", note: "risk areas, watches", on: false },
 ];
-const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer);
+const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer, {
+  title: "Radar view", storageKey: "weather.radarview.v1", initial: "national",
+  options: [
+    { id: "national", label: "National mosaic", note: "all radars" },
+    { id: "site", label: "Nearest radar", note: "finer detail" },
+    { id: "velocity", label: "Nearest radar velocity" },
+  ],
+  onChoose(id) { stop(); radarView = id as RadarView; refresh(); },
+});
+radarView = layerMenu.choice() as RadarView;
+if (radarView !== "national") refresh();
 for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));
 
 // ---- Outlook strip ----
@@ -495,6 +542,7 @@ async function setActivePlace(next: Place, recentre: boolean) {
   info = null;
 
   stations = []; selectedId = null; history = []; latestByStation.clear(); conditionsFailed = false; conditionsSeq++;
+  if (radarView !== "national") refresh(); // the nearest radar may be a different one
   alertState = { here: [], region: [], failed: false, updated: null };
   alertsUi.setPlace(next.name, "");
   alertsUi.setOutlooks("loading");
