@@ -4,6 +4,8 @@ import { createMap, createStreetsLayer, focusOn, focusPoint } from "./map/map";
 import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
 import { createCellLayer, createReportLayer } from "./map/storms";
+import { createOutlookLayer } from "./map/outlook";
+import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches } from "./data/outlooks";
 import { fetchCellsRaw, fetchReportsRaw, parseCells, parseReports } from "./data/storms";
 import { createLocator } from "./map/locate";
 import { fetchFrontCharts, nearestChart, type FrontChart } from "./data/fronts";
@@ -177,7 +179,7 @@ async function refreshConditions() {
     if (!stations.length) {
       const place = active;
       info ??= await fetchPointInfo(place.lat, place.lon); // retried here if the first lookup failed
-      const found = await fetchStations(info);
+      const found = await fetchStations(info, 14); // more than are shown: only airports with a current report are kept
       if (seq !== conditionsSeq || place !== active) return;
       stations = found;
       selectedId ??= stations[0]?.id ?? null;
@@ -185,6 +187,13 @@ async function refreshConditions() {
     }
     const currents: Map<string, Current> = await fetchCurrents(stations.map((s) => iemId(s.id)));
     if (seq !== conditionsSeq) return; // a newer refresh (or station change) superseded this one
+    // The nearest stations are often not airports (mountain or coastal sensors) and have no usable
+    // report. Keep the nearest eight that do, and never leave the card on a station with nothing to show.
+    const reporting = stations.filter((s) => currents.has(iemId(s.id)));
+    if (reporting.length) {
+      stations = reporting.slice(0, 8);
+      if (!stations.some((s) => s.id === selectedId)) selectedId = stations[0].id;
+    }
     latestByStation.clear();
     for (const s of stations) {
       const c = currents.get(iemId(s.id));
@@ -322,6 +331,35 @@ setInterval(refreshCells, 150_000);
 setInterval(refreshReports, 5 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshCells(); refreshReports(); } });
 
+// ---- Severe weather outlook ----
+
+const outlookLayer = createOutlookLayer(map);
+
+/** Today's risk areas with watches and mesoscale discussions; each part is independent of the others. */
+async function refreshOutlookMap() {
+  if (!outlookLayer.isOn()) return;
+  const now = new Date();
+  const [areas, watches, discussions] = await Promise.all([
+    fetchDay1Areas(now).catch(() => []), fetchWatches(now).catch(() => []), fetchDiscussions(now).catch(() => []),
+  ]);
+  outlookLayer.update(areas, watches, discussions);
+}
+
+/** Outlooks covering the place shown, for the Alerts screen. */
+async function refreshPointOutlooks() {
+  if (!active) return;
+  const place = active;
+  try {
+    const got = await fetchPointOutlooks(place.lat, place.lon);
+    if (place === active) alertsUi.setOutlooks(got);
+  } catch {
+    if (place === active) alertsUi.setOutlooks("failed");
+  }
+}
+setInterval(refreshOutlookMap, 15 * 60_000);
+setInterval(refreshPointOutlooks, 30 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshOutlookMap(); refreshPointOutlooks(); } });
+
 // ---- Layer menu ----
 
 const streetsLayer = createStreetsLayer(map);
@@ -333,6 +371,7 @@ function applyLayer(id: string, on: boolean) {
   else if (id === "warnings") alertLayer.setVisible(on);
   else if (id === "cells") { cellLayer.setVisible(on); refreshCells(); }
   else if (id === "reports") { reportLayer.setVisible(on); refreshReports(); }
+  else if (id === "outlook") { outlookLayer.setVisible(on); refreshOutlookMap(); }
   else if (id === "fronts") {
     frontsOn = on;
     frontLayer.setVisible(on);
@@ -348,6 +387,7 @@ const LAYERS = [
   { id: "warnings", label: "Alert areas", note: "warning outlines", on: false },
   { id: "cells", label: "Storm cells", note: "with 60-minute paths", on: true },
   { id: "reports", label: "Storm reports", note: "last 12 hours", on: false },
+  { id: "outlook", label: "Severe outlook", note: "today's risk areas, watches", on: false },
 ];
 const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer);
 for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));
@@ -457,6 +497,7 @@ async function setActivePlace(next: Place, recentre: boolean) {
   stations = []; selectedId = null; history = []; latestByStation.clear(); conditionsFailed = false; conditionsSeq++;
   alertState = { here: [], region: [], failed: false, updated: null };
   alertsUi.setPlace(next.name, "");
+  alertsUi.setOutlooks("loading");
   alertsUi.update(alertState);
   alertLayer.update([]);
   outlookDays = []; outlookFetchedAt = 0;
@@ -497,6 +538,7 @@ async function setActivePlace(next: Place, recentre: boolean) {
   refreshAlerts();
   refreshOutlook();
   refreshSky();
+  refreshPointOutlooks();
 }
 
 const gpsPlace = (lat: number, lon: number): Place => ({ id: GPS_ID, name: "Current location", lat, lon });

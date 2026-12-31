@@ -1,5 +1,6 @@
 import type { AlertLevel, WxAlert } from "../data/alerts";
-import { formatTime } from "../lib/time";
+import { outlookText, riskInfo, type PointOutlook } from "../data/outlooks";
+import { formatTime, weekdayName } from "../lib/time";
 import { createSheetFrame, el } from "./sheet";
 
 // Status colors are reserved for alert levels and always appear with an icon and a label.
@@ -28,6 +29,7 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
   let placeName = "", regionName = "";
   let state: AlertState = { here: [], region: [], failed: false, updated: null };
   let focusId: string | null = null;
+  let outlooks: PointOutlook[] | "loading" | "failed" = "loading";
 
   const frame = createSheetFrame(sheetRoot, {
     title: "Alerts", sub: "", ranges: [],
@@ -35,7 +37,33 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
   });
   const list = el("div", "a-list");
   const foot = el("div", "f-foot", "Official watches, warnings, and advisories from the National Weather Service. This app is not a substitute for a weather radio or emergency alerts on your phone.");
-  frame.content.append(list, foot);
+  // Order: alerts at the place, then outlooks for the place, then alerts elsewhere, so the long
+  // regional list never pushes this place's information off the screen.
+  const outlookBox = el("div", "a-outlooks"), elsewhereList = el("div", "a-list");
+  frame.content.append(list, outlookBox, elsewhereList, foot);
+
+  const OUTLOOK_TITLE = { C: "Severe storms (Storm Prediction Center)", E: "Excessive rainfall (Weather Prediction Center)", F: "Fire weather (Storm Prediction Center)" };
+
+  /** Forecaster outlooks for the place: lower-urgency than alerts, looking days ahead. */
+  function renderOutlooks() {
+    outlookBox.replaceChildren(el("h3", undefined, `Outlooks for ${placeName}`));
+    if (outlooks === "loading") { outlookBox.append(el("p", "a-none", "Checking…")); return; }
+    if (outlooks === "failed") { outlookBox.append(el("p", "a-none", "Could not be checked.")); return; }
+    if (!outlooks.length) { outlookBox.append(el("p", "a-none", "This place is outside every severe storm and excessive rainfall outlook area for the days ahead.")); return; }
+    const now = new Date();
+    let lastType = "";
+    for (const o of outlooks) {
+      if (o.type !== lastType) { outlookBox.append(el("h4", undefined, OUTLOOK_TITLE[o.type])); lastType = o.type; }
+      const row = el("div", "a-outlook");
+      const info = riskInfo(o.type, o.level);
+      const key = el("span", "a-risk");
+      key.style.background = info?.color ?? "#8b96a3";
+      // The outlook day runs from about 6 AM to 6 AM Central; name it by the day it starts.
+      const when = o.start.getTime() <= now.getTime() ? `Now, until ${formatTime(o.end, now)}` : `${weekdayName(o.start)} (day ${o.day})`;
+      row.append(key, el("span", "a-when", when), el("span", "a-what", outlookText(o)));
+      outlookBox.append(row);
+    }
+  }
 
   const chip = (level: AlertLevel) => {
     const s = LEVEL_STYLE[level];
@@ -71,17 +99,19 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
       : state.updated ? `Checked ${formatTime(state.updated, now)}` : "Checking…";
     frame.status.classList.toggle("error", state.failed);
     list.replaceChildren();
+    elsewhereList.replaceChildren();
     const hereIds = new Set(state.here.map((a) => a.id));
     const elsewhere = state.region.filter((a) => !hereIds.has(a.id));
-    const section = (title: string, alerts: WxAlert[], empty: string) => {
-      list.append(el("h3", undefined, title));
-      if (!alerts.length) list.append(el("p", "a-none", empty));
-      for (const a of alerts) list.append(card(a, now));
+    const section = (into: HTMLElement, title: string, alerts: WxAlert[], empty: string) => {
+      into.append(el("h3", undefined, title));
+      if (!alerts.length) into.append(el("p", "a-none", empty));
+      for (const a of alerts) into.append(card(a, now));
     };
     const none = state.failed ? "Could not be checked." : "None in effect.";
-    section(`At ${placeName}`, state.here, state.updated || state.failed ? none : "Checking…");
-    section(regionName ? `Elsewhere in ${regionName}` : "Elsewhere nearby", elsewhere, state.updated || state.failed ? none : "Checking…");
-    if (focusId) list.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`)?.scrollIntoView({ block: "start" });
+    section(list, `At ${placeName}`, state.here, state.updated || state.failed ? none : "Checking…");
+    section(elsewhereList, regionName ? `Elsewhere in ${regionName}` : "Elsewhere nearby", elsewhere, state.updated || state.failed ? none : "Checking…");
+    renderOutlooks();
+    if (focusId) (list.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`) ?? elsewhereList.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`))?.scrollIntoView({ block: "start" });
   }
 
   function renderBanner() {
@@ -126,6 +156,10 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
       regionName = region;
       frame.setSub(region ? `${place} and ${region}` : place);
       if (frame.isOpen()) renderSheet();
+    },
+    setOutlooks(next: PointOutlook[] | "loading" | "failed") {
+      outlooks = next;
+      if (frame.isOpen()) renderOutlooks();
     },
     update(next: AlertState) {
       state = next;
