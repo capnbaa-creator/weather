@@ -61,6 +61,11 @@ export function formatTime(d: Date, relativeTo?: Date): string {
   }).format(d).replace(",", "");
 }
 
+/** Hour only, e.g. "3 PM", in the display zone. */
+export function hourLabel(d: Date): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric" }).format(d);
+}
+
 /** Day of the month (1-31) in the display zone. */
 export function dayOfMonth(d: Date): number {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: zone, day: "numeric" }).format(d));

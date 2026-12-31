@@ -1,6 +1,7 @@
 import { fetchLocalForecast, type ForecastSeries, type LocalForecast } from "../data/localForecast";
 import { nightBands, precipOnset, splitBySnow, totalBetween, totalOver } from "../lib/forecast";
-import { displayZone, formatTime, sameLocalDay } from "../lib/time";
+import { displayZone, formatTime, hourLabel, sameLocalDay } from "../lib/time";
+import { weatherIcon } from "./icons";
 import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
 import { createSheetFrame, el } from "./sheet";
 
@@ -35,6 +36,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
   const { status } = frame;
   const sunLine = el("div", "l-sun");
   const summary = el("section", "l-summary");
+  const hours = el("section", "l-hours");
   const readout = el("section", "l-readout");
   const charts = el("div", "f-charts");
   const foot = el("div", "f-foot");
@@ -46,7 +48,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     el("div", undefined, "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data. Each precipitation bar is the amount falling in the interval ending at that time, as liquid; bars are marked as snow when any snowfall is forecast in that interval. Shaded bands are night."),
     credit,
   );
-  frame.content.append(sunLine, summary, readout, charts, foot);
+  frame.content.append(sunLine, hours, summary, readout, charts, foot);
 
   const tile = (label: string, value: string, sub?: string) => {
     const t = el("div", "l-tile");
@@ -90,6 +92,32 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     summary.append(tiles);
   }
 
+  /** Hour-by-hour sky conditions for the next two days: icon, temperature, and chance of precipitation. */
+  function renderHours() {
+    hours.replaceChildren();
+    if (!data) return;
+    const h = data.hourly, now = Date.now() / 1000;
+    if (h.code.every((c) => c === null)) return; // the service did not supply sky conditions
+    const strip = el("div", "l-hour-strip");
+    // Start at the hour in progress; the series may begin slightly before it.
+    const first = Math.max(0, h.time.findIndex((t) => t + 3600 > now));
+    for (let i = first; i < Math.min(h.time.length, first + 48); i++) {
+      const cell = el("div", "l-hour");
+      const t = new Date(h.time[i] * 1000);
+      const label = i === first ? "Now" : hourLabel(t);
+      // Mark the first hour of each new day so a two-day strip stays readable.
+      if (i > first && !sameLocalDay(t, new Date(h.time[i - 1] * 1000))) cell.classList.add("newday");
+      cell.append(
+        el("span", "l-hour-time", label),
+        weatherIcon(h.code[i], h.isDay[i] !== 0, 28),
+        el("span", "l-hour-temp", h.temp[i] === null ? "–" : `${Math.round(h.temp[i]!)}°`),
+        el("span", "l-hour-chance", h.chance[i] === null ? "" : `${Math.round(h.chance[i]!)}%`),
+      );
+      strip.append(cell);
+    }
+    hours.append(el("h3", undefined, "Hour by hour"), strip);
+  }
+
   /** Values at the selected time: the tooltip's content, always visible, values leading. */
   function renderReadout() {
     readout.replaceChildren();
@@ -117,12 +145,13 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     plots = [];
     charts.replaceChildren();
     renderSummary();
+    renderHours();
     if (!data) { shown = null; renderReadout(); return; }
 
     const src = range.fine ? data.fine : data.hourly;
     const n = Math.min(range.steps, src.time.length);
     const cut = (c: Column) => c.slice(0, n);
-    shown = { time: src.time.slice(0, n), temp: cut(src.temp), precip: cut(src.precip), wind: cut(src.wind), gust: cut(src.gust), pressure: cut(src.pressure), chance: cut(src.chance), snow: cut(src.snow) };
+    shown = { time: src.time.slice(0, n), temp: cut(src.temp), precip: cut(src.precip), wind: cut(src.wind), gust: cut(src.gust), pressure: cut(src.pressure), chance: cut(src.chance), snow: cut(src.snow), code: cut(src.code), isDay: cut(src.isDay) };
     cursorIdx = Math.min(cursorIdx, n - 1);
     const time = shown.time;
     const bands = nightBands(data.sun, time[0], time[n - 1]);

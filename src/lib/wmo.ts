@@ -19,3 +19,55 @@ export function describeWeather(code: number | null): { icon: WeatherIcon; label
   if (code >= 95 && code <= 99) return { icon: "storm", label: "Thunderstorms" };
   return { icon: "unknown", label: "Not available" };
 }
+
+// ---- Choosing one condition to stand for a whole day ----
+// The forecast service's own daily code is "the most severe condition on a given day", so one foggy
+// or overcast hour before dawn would label an otherwise sunny day. These helpers pick what prevails
+// during daylight instead.
+
+export interface HourSky {
+  code: number | null;
+  isDay: boolean;
+  cloud: number | null; // effective cloud cover, %, or null if unknown
+}
+
+/**
+ * Cloud cover as it affects sunshine: low and middle cloud count in full, thin high cloud at half.
+ * Falls back to the total when the layers are not given. All values in percent.
+ */
+export function effectiveCloud(total: number | null, low: number | null, mid: number | null, high: number | null): number | null {
+  if (low === null || mid === null || high === null) return total;
+  const layered = Math.max(low, mid, high * 0.5);
+  return total === null ? layered : Math.min(total, layered);
+}
+
+/** Sky-only code from cloud cover, on the National Weather Service bands: 0 sunny, 1 mostly sunny, 2 partly to mostly cloudy, 3 cloudy. */
+export function skyCodeFromCloud(pct: number): 0 | 1 | 2 | 3 {
+  return pct <= 12 ? 0 : pct <= 25 ? 1 : pct <= 87 ? 2 : 3;
+}
+
+/** For an hour with no precipitation or fog, restate the sky from effective cloud cover when it is known. */
+export function refineSkyCode(code: number | null, cloud: number | null): number | null {
+  return code !== null && code <= 3 && cloud !== null ? skyCodeFromCloud(cloud) : code;
+}
+
+/**
+ * The condition that best represents a day, from its hours:
+ * - precipitation, if it falls in at least 2 daylight hours or a fifth of them (the most severe kind seen);
+ * - fog, only if it covers at least half of the daylight hours;
+ * - otherwise the sky, from average daylight cloud cover.
+ * Night hours are ignored unless there are no daylight hours. Returns null if nothing usable was given.
+ */
+export function dayCondition(hours: HourSky[]): number | null {
+  const known = hours.filter((h) => h.code !== null);
+  const day = known.some((h) => h.isDay) ? known.filter((h) => h.isDay) : known;
+  if (!day.length) return null;
+  const wet = day.filter((h) => h.code! >= 51);
+  if (wet.length >= Math.max(2, day.length * 0.2)) return Math.max(...wet.map((h) => h.code!));
+  if (day.filter((h) => h.code === 45 || h.code === 48).length >= day.length / 2) return 45;
+  const clouds = day.flatMap((h) => (h.cloud === null ? [] : [h.cloud]));
+  if (clouds.length >= day.length / 2) return skyCodeFromCloud(clouds.reduce((a, b) => a + b, 0) / clouds.length);
+  // No cloud cover: take the middle of the hourly sky codes rather than the worst.
+  const sky = day.map((h) => Math.min(h.code!, 3)).sort((a, b) => a - b);
+  return sky[Math.floor((sky.length - 1) / 2)];
+}

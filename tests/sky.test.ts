@@ -4,6 +4,8 @@ import { parseSky, skyToday, skyUrl } from "../src/data/outlook";
 import { parseCurrents, parseHistory } from "../src/data/observations";
 import { bannerText, sunText, visibilityText } from "../src/ui/conditions";
 import { splitBySnow } from "../src/lib/forecast";
+import { iconKey } from "../src/ui/icons";
+import { hourLabel } from "../src/lib/time";
 import { localForecastUrl, parseLocalForecast } from "../src/data/localForecast";
 import { setDisplayZone } from "../src/lib/time";
 
@@ -127,6 +129,7 @@ describe("rain versus snow", () => {
     expect(new URL(localForecastUrl(35, -90)).searchParams.get("minutely_15")).toContain("snowfall");
     expect(new URL(localForecastUrl(35, -90)).searchParams.get("hourly")).toContain("snowfall");
     expect(new URL(localForecastUrl(35, -90, "America/Chicago", false)).search).not.toContain("snowfall");
+    expect(new URL(localForecastUrl(35, -90, "America/Chicago", false)).search).not.toContain("weather_code");
   });
   it("reads snowfall when present and in inches, and blanks it otherwise", () => {
     const base = (unit: string | null) => ({
@@ -155,5 +158,39 @@ describe("conditions banner", () => {
     expect(bannerText([ob({ tempF: 51 })])).toBe("51°F");
     expect(bannerText([ob({})])).toBe("No report");
     expect(bannerText([])).toBe("No report");
+  });
+});
+
+describe("sky condition icons", () => {
+  afterEach(() => { setDisplayZone("America/Chicago"); });
+  it("shows the moon for clear and partly cloudy skies at night", () => {
+    expect([iconKey(0, true), iconKey(0, false)]).toEqual(["clear", "clear-night"]);
+    expect([iconKey(2, true), iconKey(2, false)]).toEqual(["partly", "partly-night"]);
+    expect(iconKey(1, false)).toBe("partly-night");
+  });
+  it("uses the same icon day and night for everything else", () => {
+    for (const code of [3, 45, 61, 66, 71, 95]) expect(iconKey(code, false)).toBe(iconKey(code, true));
+    expect(iconKey(3, false)).toBe("cloudy");
+  });
+  it("defaults to the daytime icon, and to 'unknown' without a code", () => {
+    expect(iconKey(0)).toBe("clear");
+    expect(iconKey(null, false)).toBe("unknown");
+  });
+  it("reads hourly sky condition and day/night, without requiring a unit label", () => {
+    const f = parseLocalForecast({
+      minutely_15: { time: [0, 900], precipitation: [0, 0] }, minutely_15_units: { precipitation: "inch" },
+      hourly: { time: [0, 3600, 7200], precipitation: [0, 0, 0], weather_code: [0, 2, 61], is_day: [1, 0, 0] },
+      hourly_units: { precipitation: "inch", weather_code: "wmo code", is_day: "" },
+    });
+    expect(f.hourly.code).toEqual([0, 2, 61]);
+    expect(f.hourly.isDay).toEqual([1, 0, 0]);
+    expect(f.fine.code).toEqual([null, null]); // 15-minute data carries no sky condition
+  });
+  it("labels hours in the place's time zone", () => {
+    const t = new Date("2026-12-31T21:00:00Z");
+    expect(hourLabel(t)).toBe("3 PM");
+    setDisplayZone("America/New_York");
+    expect(hourLabel(t)).toBe("4 PM");
+    expect(hourLabel(new Date("2026-12-31T05:00:00Z"))).toBe("12 AM");
   });
 });

@@ -11,6 +11,8 @@ describe("localForecastUrl", () => {
   it("asks for 15-minute and hourly data plus sun times, in US units", () => {
     expect(q.get("minutely_15")).toBe("temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m,pressure_msl,snowfall");
     expect(q.get("hourly")).toContain("precipitation_probability");
+    expect(q.get("hourly")).toContain("weather_code,is_day");
+    expect(q.get("minutely_15")).not.toContain("weather_code");
     expect(q.get("daily")).toBe("sunrise,sunset");
     expect(q.get("timeformat")).toBe("unixtime");
     expect([q.get("precipitation_unit"), q.get("wind_speed_unit"), q.get("temperature_unit")]).toEqual(["inch", "mph", "fahrenheit"]);

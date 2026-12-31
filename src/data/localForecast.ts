@@ -1,5 +1,6 @@
 import { HOME_ZONE } from "../lib/time";
 import { mbToInHg } from "../lib/units";
+import { effectiveCloud, refineSkyCode } from "../lib/wmo";
 
 type Column = (number | null)[];
 
@@ -13,6 +14,8 @@ export interface ForecastSeries {
   pressure: Column;  // inHg, sea level
   chance: Column;    // % precipitation probability (hourly only; nulls otherwise)
   snow: Column;      // inches of snowfall per interval (nulls if the service did not supply it)
+  code: Column;      // WMO weather code (hourly only)
+  isDay: Column;     // 1 in daylight, 0 at night (hourly only)
 }
 
 export interface SunDay { rise: number; set: number } // unix seconds
@@ -31,16 +34,24 @@ const VARS = {
   pressure: { name: "pressure_msl", unit: "hPa" },
   chance: { name: "precipitation_probability", unit: "%" },
   snow: { name: "snowfall", unit: "inch" },
+  code: { name: "weather_code", unit: null },
+  isDay: { name: "is_day", unit: null },
+  cloud: { name: "cloud_cover", unit: "%" },
+  cloudLow: { name: "cloud_cover_low", unit: "%" },
+  cloudMid: { name: "cloud_cover_mid", unit: "%" },
+  cloudHigh: { name: "cloud_cover_high", unit: "%" },
 } as const;
 type Key = keyof typeof VARS;
 
-export function localForecastUrl(lat: number, lon: number, tz = HOME_ZONE, withSnow = true): string {
+/** `extras` adds the optional fields (snowfall, sky condition, day/night) to the essential ones. */
+export function localForecastUrl(lat: number, lon: number, tz = HOME_ZONE, extras = true): string {
   const keys: Key[] = ["temp", "precip", "wind", "gust", "pressure"];
-  if (withSnow) keys.push("snow");
+  if (extras) keys.push("snow");
   const base = keys.map((k) => VARS[k].name).join(",");
+  const hourlyOnly = extras ? "," + (["code", "isDay", "cloud", "cloudLow", "cloudMid", "cloudHigh"] as Key[]).map((k) => VARS[k].name).join(",") : "";
   const q = new URLSearchParams({
     latitude: lat.toFixed(4), longitude: lon.toFixed(4),
-    minutely_15: base, hourly: `${base},${VARS.chance.name}`, daily: "sunrise,sunset",
+    minutely_15: base, hourly: `${base},${VARS.chance.name}${hourlyOnly}`, daily: "sunrise,sunset",
     forecast_minutely_15: "97", forecast_hours: "169", past_days: "1", forecast_days: "8",
     timeformat: "unixtime", timezone: tz,
     precipitation_unit: "inch", wind_speed_unit: "mph", temperature_unit: "fahrenheit",
@@ -56,10 +67,14 @@ function parseSeries(block: unknown, units: unknown, stepSec: number): ForecastS
   if (time.some((t, i) => i > 0 && t - time[i - 1] !== stepSec)) throw new Error("Unexpected forecast time step");
   const col = (k: Key): Column => {
     const raw = b![VARS[k].name];
-    if (!Array.isArray(raw) || raw.length !== time.length || u?.[VARS[k].name] !== VARS[k].unit) return time.map(() => null);
+    const unit = VARS[k].unit; // null: a code or flag with no unit to check
+    if (!Array.isArray(raw) || raw.length !== time.length || (unit !== null && u?.[VARS[k].name] !== unit)) return time.map(() => null);
     return raw.map((v) => (typeof v !== "number" || !isFinite(v) ? null : k === "pressure" ? mbToInHg(v) : v));
   };
-  return { time: time as number[], temp: col("temp"), precip: col("precip"), wind: col("wind"), gust: col("gust"), pressure: col("pressure"), chance: col("chance"), snow: col("snow") };
+  // Hours without precipitation or fog take their sky from effective cloud cover, matching the day tiles.
+  const total = col("cloud"), low = col("cloudLow"), mid = col("cloudMid"), high = col("cloudHigh");
+  const code = col("code").map((c, i) => refineSkyCode(c, effectiveCloud(total[i], low[i], mid[i], high[i])));
+  return { time: time as number[], temp: col("temp"), precip: col("precip"), wind: col("wind"), gust: col("gust"), pressure: col("pressure"), chance: col("chance"), snow: col("snow"), code, isDay: col("isDay") };
 }
 
 export function parseLocalForecast(json: unknown): LocalForecast {
@@ -74,14 +89,14 @@ export function parseLocalForecast(json: unknown): LocalForecast {
 }
 
 export async function fetchLocalForecast(lat: number, lon: number, tz?: string): Promise<LocalForecast> {
-  const get = async (withSnow: boolean) => {
-    const res = await fetch(localForecastUrl(lat, lon, tz, withSnow));
+  const get = async (extras: boolean) => {
+    const res = await fetch(localForecastUrl(lat, lon, tz, extras));
     const json = await res.json().catch(() => null);
     return { res, json };
   };
   let { res, json } = await get(true);
-  // Snowfall is an extra. If the service rejects the request because of it, ask again without it
-  // rather than lose the whole forecast. (A rate limit is not retried.)
+  // Snowfall and sky condition are extras. If the service rejects the request because of them, ask
+  // again without them rather than lose the whole forecast. (A rate limit is not retried.)
   if (res.status === 400) ({ res, json } = await get(false));
   if (!res.ok || !json) throw new Error(json?.reason ?? `Open-Meteo returned ${res.status}`);
   return parseLocalForecast(json);
