@@ -222,7 +222,7 @@ body.sheet-open { overflow: hidden; }
 /* ---- My location ---- */
 #bottom-tools { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; pointer-events: none; }
 #bottom-tools > * { pointer-events: auto; }
-#map-tools { flex: none; display: flex; flex-direction: column; gap: 8px; }
+#map-tools { flex: none; display: flex; flex-direction: row; gap: 8px; } /* side by side: a column ran into the buttons above */
 #locate, #me {
   flex: none; width: 46px; height: 46px; border: 0; border-radius: 50%;
   display: grid; place-items: center;
@@ -367,11 +367,10 @@ body.sheet-open { overflow: hidden; }
 .l-talk-sec li { margin-bottom: 6px; line-height: 1.45; }
 .l-talk-line { font-variant-numeric: tabular-nums; color: #c3ccd6; margin-top: 2px !important; }
 
-#status-sat { flex-basis: 100%; font-size: 13px; color: #c3ccd6; }
-#status-sat[hidden] { display: none; }
+#status-sat { font-size: 13px; color: #c3ccd6; margin-bottom: 3px; }
 
 /* ---- Infrared satellite legend ---- */
-#sat-legend { flex-basis: 100%; margin-top: 2px; }
+#sat-legend { margin-top: 2px; }
 #sat-legend[hidden] { display: none; }
 .sl-bar { height: 9px; border-radius: 3px; box-shadow: 0 0 0 1px #3d4854; }
 .sl-ticks { position: relative; height: 15px; font-size: 10px; color: #c3ccd6; font-variant-numeric: tabular-nums; }
@@ -380,13 +379,12 @@ body.sheet-open { overflow: hidden; }
 .sl-note { font-size: 10.5px; line-height: 1.25; color: #9aa6b2; }
 
 /* ---- Precipitation totals and forecast-by-type keys ---- */
-#totals-box, #ptype-box { flex-basis: 100%; margin-top: 2px; }
-#totals-box[hidden], #ptype-box[hidden], #ptype-note[hidden] { display: none; }
+#ptype-note[hidden] { display: none; }
 #ptype-note { margin-top: 3px; }
 #ptype-box.idle #ptype-legend { opacity: 0.55; }
 .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; color: #c3ccd6; }
 #totals-periods { display: flex; gap: 4px; }
-#totals-periods button { height: 28px; padding: 0 9px; border: 1px solid #3d4854; border-radius: 14px; background: transparent; color: #c3ccd6; font-size: 12px; }
+#totals-periods button { height: 26px; padding: 0 9px; border: 1px solid #3d4854; border-radius: 14px; background: transparent; color: #c3ccd6; font-size: 12px; }
 #totals-periods button[aria-pressed="true"] { background: #e8edf2; border-color: #e8edf2; color: #10151c; font-weight: 600; }
 #ptype-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: #c3ccd6; }
 .pt-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -395,3 +393,18 @@ body.sheet-open { overflow: hidden; }
 /* The bottom stack's empty areas (beside the round buttons, and the gaps) must not block the map. */
 #bottom { pointer-events: none; }
 #bottom > #outlook, #bottom > #panel { pointer-events: auto; }
+
+/* ---- Map keys: a single slot that swipes sideways, so several keys never stack up the panel ---- */
+#keys { margin-top: 4px; min-width: 0; }
+#keys[hidden], #keys-dots[hidden], .key[hidden] { display: none; }
+#keys-track { display: flex; align-items: flex-start; gap: 14px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+#keys-track::-webkit-scrollbar { display: none; }
+.key { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+#keys-dots { display: flex; justify-content: center; gap: 5px; margin-top: 4px; }
+#keys-dots span { width: 5px; height: 5px; border-radius: 50%; background: #4a5663; }
+#keys-dots span.on { background: #e8edf2; }
+.sl-ticks .sl-nodata { left: auto; right: 0; transform: none; color: #9aa6b2; }
+.sl-ticks .sl-nodata::before { position: static; display: inline-block; width: 8px; height: 8px; margin-right: 3px; border-radius: 2px; background: #909090; vertical-align: -1px; }
+
+/* When the screen is too short for a column of buttons above the round buttons, use two columns. */
+#sheet-buttons.grid { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: stretch; }

@@ -10,6 +10,7 @@ import { createTotalsLayer } from "./map/totals";
 import { PTYPE_KEY, TOTAL_TICKS_IN, totalsGradient, totalsPercent } from "./lib/precipscale";
 import { satelliteProduct, solarElevationDeg, type SatelliteProduct } from "./lib/sky";
 import { fToKelvin, IR_TICKS_F, legendGradient, legendPercent } from "./lib/satlegend";
+import { keyIndex } from "./lib/keys";
 import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches } from "./data/outlooks";
 import { fetchCellsRaw, fetchReportsRaw, parseCells, parseReports } from "./data/storms";
 import { createLocator } from "./map/locate";
@@ -425,7 +426,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { re
 // ---- Satellite ----
 
 const satelliteLayer = createSatelliteLayer(map);
-const satLabel = $("status-sat"), satLegend = $("sat-legend");
+const satLabel = $("status-sat"), satLegend = $("sat-legend"), satBox = $("sat-box");
 // The infrared legend: a color bar on a temperature scale, built from the source's own color ramp.
 satLegend.querySelector<HTMLElement>(".sl-bar")!.style.background = legendGradient();
 for (const f of IR_TICKS_F) {
@@ -443,7 +444,7 @@ function satelliteChoice(): SatelliteProduct {
 }
 
 async function refreshSatellite() {
-  satLabel.hidden = !satelliteLayer.isOn();
+  satBox.hidden = !satelliteLayer.isOn();
   if (!satelliteLayer.isOn()) { satLegend.hidden = true; return; }
   const product = satelliteChoice();
   satLegend.hidden = product !== "infrared"; // visible imagery needs no key: it looks like a photograph
@@ -472,6 +473,12 @@ for (const inches of TOTAL_TICKS_IN) {
   tick.style.left = `${totalsPercent(inches)}%`;
   totalsBox.querySelector(".sl-ticks")!.append(tick);
 }
+{
+  const noData = document.createElement("span");
+  noData.className = "sl-nodata";
+  noData.textContent = "no radar";
+  totalsBox.querySelector(".sl-ticks")!.append(noData);
+}
 const totalsButtons = TOTAL_HOURS.map((h) => {
   const b = document.createElement("button");
   b.type = "button";
@@ -490,10 +497,35 @@ async function refreshTotals() {
   try { period = await fetchTotalPeriod(hours); } catch { /* the image still loads; only its period is unknown */ }
   if (!totalsLayer.isOn() || hours !== totalsHours) return;
   totalsLayer.show(hours, period ? period.end.toISOString() : String(Math.floor(Date.now() / 900_000)));
-  totalsLabel.textContent = period ? `Total to ${formatTime(period.end, new Date())}` : "Precipitation total";
+  totalsLabel.textContent = period ? `Inches to ${formatTime(period.end, new Date())}` : "Precipitation, inches";
 }
 setInterval(refreshTotals, 10 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTotals(); });
+
+// ---- Map keys ----
+// The keys share one slot. With several showing, the slot swipes sideways, so the panel stays short
+// enough to leave room for the map and the buttons above it.
+
+const keysEl = $("keys"), keysTrack = $("keys-track"), keysDots = $("keys-dots");
+const shownKeys = () => [...keysTrack.children].filter((k) => !(k as HTMLElement).hidden) as HTMLElement[];
+function syncKeys() {
+  const shown = shownKeys();
+  keysEl.hidden = !shown.length;
+  keysDots.hidden = shown.length < 2;
+  if (!shown.length) return;
+  const at = keyIndex(keysTrack.scrollLeft, shown.map((k) => k.offsetLeft - shown[0].offsetLeft));
+  // The slot is only as tall as the key in view, so a short key does not leave a gap.
+  keysTrack.style.height = `${shown[at].offsetHeight}px`;
+  if (keysDots.children.length !== shown.length) keysDots.replaceChildren(...shown.map(() => document.createElement("span")));
+  [...keysDots.children].forEach((d, i) => d.classList.toggle("on", i === at));
+}
+new MutationObserver((changes) => {
+  syncKeys();
+  // Bring a key into view when its layer has just been turned on.
+  const appeared = changes.map((c) => c.target as HTMLElement).find((t) => t.parentElement === keysTrack && !t.hidden);
+  if (appeared) keysTrack.scrollTo({ left: appeared.offsetLeft - (shownKeys()[0]?.offsetLeft ?? 0) });
+}).observe(keysTrack, { attributes: true, attributeFilter: ["hidden"], subtree: true, childList: true, characterData: true });
+keysTrack.addEventListener("scroll", syncKeys, { passive: true });
 
 // ---- Layer menu ----
 
@@ -589,6 +621,18 @@ outlookEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key ==
 setInterval(refreshOutlook, 10 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshOutlook(); });
 
+/** Use two columns for the screen buttons when one column would run into the round buttons below. */
+function fitButtons() {
+  const buttons = $("sheet-buttons");
+  buttons.classList.remove("grid");
+  const tooTall = buttons.getBoundingClientRect().bottom + 6 > $("map-tools").getBoundingClientRect().top;
+  buttons.classList.toggle("grid", tooTall);
+}
+window.addEventListener("resize", fitButtons);
+// The alert banner pushes the buttons down when it appears, without changing the bottom area's size.
+new ResizeObserver(fitButtons).observe($("alert-banner"));
+new ResizeObserver(fitButtons).observe($("sheet-buttons"));
+
 // Keep the map credits clear of whatever is stacked at the bottom of the screen.
 let homeFramed = false;
 map.once("movestart", () => { homeFramed = true; }); // any movement after this is the user's (or the locator's)
@@ -596,6 +640,8 @@ new ResizeObserver(() => {
   // Measured from the forecast strip: the credits sit beside the round buttons, not above them.
   const height = $("bottom").getBoundingClientRect().bottom - outlookEl.getBoundingClientRect().top;
   document.body.style.setProperty("--bottom", `${Math.ceil(height)}px`);
+  syncKeys();
+  fitButtons();
   placeAim();
   // On opening, frame the map around the uncovered area, not behind the forecast strip.
   if (!homeFramed) { focusOn(map, active ? [active.lat, active.lon] : [HOME.lat, HOME.lon], map.getZoom(), false); homeFramed = true; }
