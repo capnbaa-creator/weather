@@ -1,6 +1,7 @@
 import L from "leaflet";
 import { tileUrl } from "../data/mesonet";
 import type { Frame } from "../lib/timeline";
+import { retryFailedTiles } from "./tileretry";
 
 const OPACITY = 0.75;
 /** A single radar's layer, as opposed to the national composite or the model. */
@@ -18,11 +19,11 @@ export function createRadarPlayer(map: L.Map) {
   function ensure(name: string): L.TileLayer {
     let layer = layers.get(name);
     if (!layer) {
-      layer = L.tileLayer(tileUrl(name), {
+      layer = retryFailedTiles(L.tileLayer(tileUrl(name), {
         // The national mosaic and the model are coarse; a single radar's own data is worth drawing two levels finer.
         opacity: 0, maxNativeZoom: isSiteLayer(name) ? 12 : 10, zIndex: 5, // above the base map and satellite imagery
         attribution: "Radar &amp; HRRR: Iowa Environmental Mesonet / NWS",
-      }).addTo(map);
+      })).addTo(map);
       layers.set(name, layer);
     }
     return layer;

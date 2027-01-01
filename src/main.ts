@@ -36,7 +36,7 @@ import { ageMinutes, displayZone, formatTime, formatOffset, setDisplayZone } fro
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $("panel"), badge = $("badge"), statusMain = $("status-main"), statusSub = $("status-sub");
 // Key for forecast frames colored by precipitation type: each type runs light to dark with intensity.
-const ptypeLegend = $("ptype-legend");
+const ptypeLegend = $("ptype-legend"), ptypeBox = $("ptype-box"), ptypeNote = $("ptype-note");
 for (const k of PTYPE_KEY) {
   const item = document.createElement("span");
   item.className = "pt-item";
@@ -83,6 +83,7 @@ let radarSite: RadarSite | null = null;   // nearest radar to the place shown, o
 let radarSiteFor: unknown = null;         // the place that lookup was for
 let showingSite: RadarSite | null = null; // the radar actually on screen (null while showing the mosaic)
 let timelineKey = "";
+let startingUp = true; // saved settings are being applied, as opposed to the user changing one
 let forecastByType = false; // forecast frames colored by rain, snow, freezing rain, and sleet
 
 function render() {
@@ -102,7 +103,11 @@ function render() {
   else if (!showingSite && radarView !== "national") sub += " · local radar unavailable, showing national";
   if (updateFailed) sub += " · update failed";
   statusSub.textContent = sub;
-  ptypeLegend.hidden = !(forecast && forecastByType);
+  // The key stays up whenever the setting is on, so turning it on always shows something;
+  // on observed frames it is dimmed, with a note that the colors apply to future frames.
+  ptypeBox.hidden = !forecastByType;
+  ptypeBox.classList.toggle("idle", !forecast);
+  ptypeNote.hidden = forecast;
   // Healthy radar data is under ~10 minutes old; flag stale data or failed updates.
   panel.classList.toggle("stale", updateFailed || (latestObs !== null && ageMinutes(latestObs, now) > 15));
 }
@@ -504,7 +509,21 @@ function applyLayer(id: string, on: boolean) {
   else if (id === "outlook") { outlookLayer.setVisible(on); refreshOutlookMap(); }
   else if (id === "satellite") { satelliteLayer.setVisible(on); refreshSatellite(); }
   else if (id === "totals") { totalsLayer.setVisible(on); refreshTotals(); }
-  else if (id === "ptype") { forecastByType = on; if (frames.length) refresh(); }
+  else if (id === "ptype") {
+    forecastByType = on;
+    // Observed radar has no type colors, so when the user turns this on while viewing it, move to
+    // the first future frame: otherwise nothing on the map would change.
+    const jump = on && !startingUp && frames[index]?.kind === "obs";
+    if (!frames.length) return;
+    refresh().then(() => {
+      if (!jump || !forecastByType) return;
+      const first = frames.findIndex((f) => f.kind === "fcst");
+      if (first < 0) { say("No future radar is available right now, so there is nothing to color by type.", 6000); return; }
+      stop();
+      select(first);
+      say("Showing future radar, colored by type. Tap Now for live radar.", 6000);
+    });
+  }
   else if (id === "fronts") {
     frontsOn = on;
     frontLayer.setVisible(on);
@@ -514,7 +533,7 @@ function applyLayer(id: string, on: boolean) {
 }
 const LAYERS = [
   { id: "radar", label: "Radar", note: "observed and future", on: true },
-  { id: "ptype", label: "Forecast by type", note: "rain, snow, ice", on: false },
+  { id: "ptype", label: "Future radar by type", note: "rain, snow, ice", on: false },
   { id: "totals", label: "Precip totals", note: "radar-estimated", on: false },
   { id: "satellite", label: "Satellite", note: "clouds, day or night", on: false },
   { id: "streets", label: "Streets", note: "highways and major roads", on: true },
@@ -537,6 +556,7 @@ const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers
 radarView = layerMenu.choice() as RadarView;
 if (radarView !== "national") refresh();
 for (const l of LAYERS) applyLayer(l.id, layerMenu.isOn(l.id));
+startingUp = false;
 
 // ---- Outlook strip ----
 

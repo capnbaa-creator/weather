@@ -380,8 +380,10 @@ body.sheet-open { overflow: hidden; }
 .sl-note { font-size: 10.5px; line-height: 1.25; color: #9aa6b2; }
 
 /* ---- Precipitation totals and forecast-by-type keys ---- */
-#totals-box, #ptype-legend { flex-basis: 100%; margin-top: 2px; }
-#totals-box[hidden], #ptype-legend[hidden] { display: none; }
+#totals-box, #ptype-box { flex-basis: 100%; margin-top: 2px; }
+#totals-box[hidden], #ptype-box[hidden], #ptype-note[hidden] { display: none; }
+#ptype-note { margin-top: 3px; }
+#ptype-box.idle #ptype-legend { opacity: 0.55; }
 .tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; color: #c3ccd6; }
 #totals-periods { display: flex; gap: 4px; }
 #totals-periods button { height: 28px; padding: 0 9px; border: 1px solid #3d4854; border-radius: 14px; background: transparent; color: #c3ccd6; font-size: 12px; }

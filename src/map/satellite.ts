@@ -1,4 +1,5 @@
 import L from "leaflet";
+import { retryFailedTiles } from "./tileretry";
 import { SATELLITE_LAYER, tileUrl } from "../data/mesonet";
 import type { SatelliteProduct } from "../lib/sky";
 import { useImageryLabels } from "./map";
@@ -14,9 +15,9 @@ export function createSatelliteLayer(map: L.Map) {
     if (!on) return;
     const key = `${product}|${stamp}`;
     if (key === shown) return;
-    const next = L.tileLayer(`${tileUrl(SATELLITE_LAYER[product])}?t=${encodeURIComponent(stamp)}`, {
+    const next = retryFailedTiles(L.tileLayer(`${tileUrl(SATELLITE_LAYER[product])}?t=${encodeURIComponent(stamp)}`, {
       zIndex: 2, maxNativeZoom: product === "visible" ? 9 : 7, attribution: "Satellite: NOAA GOES via Iowa Environmental Mesonet",
-    }).addTo(map);
+    })).addTo(map);
     const prev = layer;
     layer = next;
     shown = key;
