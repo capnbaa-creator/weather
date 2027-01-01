@@ -7,6 +7,7 @@ import { createCellLayer, createReportLayer } from "./map/storms";
 import { createOutlookLayer } from "./map/outlook";
 import { createSatelliteLayer } from "./map/satellite";
 import { satelliteProduct, solarElevationDeg, type SatelliteProduct } from "./lib/sky";
+import { fToKelvin, IR_TICKS_F, legendGradient, legendPercent } from "./lib/satlegend";
 import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches } from "./data/outlooks";
 import { fetchCellsRaw, fetchReportsRaw, parseCells, parseReports } from "./data/storms";
 import { createLocator } from "./map/locate";
@@ -402,7 +403,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { re
 // ---- Satellite ----
 
 const satelliteLayer = createSatelliteLayer(map);
-const satLabel = $("status-sat");
+const satLabel = $("status-sat"), satLegend = $("sat-legend");
+// The infrared legend: a color bar on a temperature scale, built from the source's own color ramp.
+satLegend.querySelector<HTMLElement>(".sl-bar")!.style.background = legendGradient();
+for (const f of IR_TICKS_F) {
+  const tick = document.createElement("span");
+  tick.textContent = `${f}°F`;
+  tick.style.left = `${legendPercent(fToKelvin(f))}%`;
+  satLegend.querySelector(".sl-ticks")!.append(tick);
+}
 let satShown: SatelliteProduct | null = null;
 
 /** Visible imagery where the middle of the map is in full daylight, infrared otherwise. */
@@ -413,8 +422,9 @@ function satelliteChoice(): SatelliteProduct {
 
 async function refreshSatellite() {
   satLabel.hidden = !satelliteLayer.isOn();
-  if (!satelliteLayer.isOn()) return;
+  if (!satelliteLayer.isOn()) { satLegend.hidden = true; return; }
   const product = satelliteChoice();
+  satLegend.hidden = product !== "infrared"; // visible imagery needs no key: it looks like a photograph
   satShown = product;
   let taken: Date | null = null;
   try { taken = await fetchSatelliteTime(product); } catch { /* the image still loads; only its time is unknown */ }

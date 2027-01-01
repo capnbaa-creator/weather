@@ -369,3 +369,12 @@ body.sheet-open { overflow: hidden; }
 
 #status-sat { flex-basis: 100%; font-size: 13px; color: #c3ccd6; }
 #status-sat[hidden] { display: none; }
+
+/* ---- Infrared satellite legend ---- */
+#sat-legend { flex-basis: 100%; margin-top: 2px; }
+#sat-legend[hidden] { display: none; }
+.sl-bar { height: 9px; border-radius: 3px; box-shadow: 0 0 0 1px #3d4854; }
+.sl-ticks { position: relative; height: 15px; font-size: 10px; color: #c3ccd6; font-variant-numeric: tabular-nums; }
+.sl-ticks span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
+.sl-ticks span::before { content: ""; position: absolute; left: 50%; top: -4px; width: 1px; height: 4px; background: #c3ccd6; }
+.sl-note { font-size: 10.5px; line-height: 1.25; color: #9aa6b2; }
