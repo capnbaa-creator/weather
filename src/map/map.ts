@@ -4,7 +4,7 @@ import { focusY } from "../lib/locate";
 // Zoom 7 is a regional view; zoom 4 shows the continental US.
 
 export function createMap(el: HTMLElement, centre: L.LatLngTuple): L.Map {
-  const map = L.map(el, { center: centre, zoom: 7, minZoom: 4, maxZoom: 14, zoomControl: false });
+  const map = L.map(el, { center: centre, zoom: 7, minZoom: 4, maxZoom: 14, zoomControl: false, worldCopyJump: true });
   L.control.zoom({ position: "topright" }).addTo(map);
   map.attributionControl.setPosition("bottomleft").setPrefix(false);
 

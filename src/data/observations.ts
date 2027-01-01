@@ -58,13 +58,20 @@ function parseRow(r: any): Observation | null {
   };
 }
 
-/** Newest report per station, keyed by Mesonet station id. Airport networks only. */
-export function parseCurrents(json: unknown): Map<string, Current> {
+/** A station whose newest report is older than this is treated as not reporting. */
+export const MAX_REPORT_AGE_MIN = 120;
+
+/**
+ * Newest report per station, keyed by Mesonet station id. Airport networks only. The service
+ * returns a station's last report however old it is, so with `now` given, stale ones are dropped.
+ */
+export function parseCurrents(json: unknown, now?: Date, maxAgeMin = MAX_REPORT_AGE_MIN): Map<string, Current> {
   const out = new Map<string, Current>();
   for (const r of (json as { data?: any[] }).data ?? []) {
     const obs = parseRow(r);
     if (!obs || typeof r.station !== "string" || typeof r.network !== "string" || !r.network.endsWith("_ASOS")) continue;
     if (out.has(r.station)) continue;
+    if (now && now.getTime() - obs.time.getTime() > maxAgeMin * 60_000) continue;
     const offset = (wallClockMs(r.local_valid) - obs.time.getTime()) / 60_000;
     out.set(r.station, { obs, network: r.network, utcOffsetMin: isFinite(offset) ? Math.round(offset) : 0 });
   }
@@ -96,7 +103,7 @@ export function historyDates(now: Date, utcOffsetMin: number, hours = 4): string
 
 export async function fetchCurrents(iemIds: string[]): Promise<Map<string, Current>> {
   const q = iemIds.map((id) => `station=${encodeURIComponent(id)}`).join("&");
-  return parseCurrents(await iemJson(`${API}/currents.json?${q}`));
+  return parseCurrents(await iemJson(`${API}/currents.json?${q}`), new Date());
 }
 
 /** The last `hours` hours of reports for one station, newest first. */

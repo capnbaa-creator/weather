@@ -310,5 +310,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     if (frame.isOpen()) load();
   }
 
-  return { open: frame.open, hide: frame.hide, setPlace };
+  /** Load the discussion if the sheet is open and the forecast office has become known or changed. */
+  const refreshDiscussion = () => { if (frame.isOpen()) loadDiscussion(); };
+  return { open: frame.open, hide: frame.hide, setPlace, refreshDiscussion };
 }

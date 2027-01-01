@@ -79,15 +79,30 @@ describe("today's outlook areas (saved Day 1 outlook)", () => {
 
 describe("day1Candidates", () => {
   const list = (iso: string) => day1Candidates(new Date(iso)).map((c) => `${c.valid}/${c.cycle}`);
-  it("tries today's issuances up to the current hour, newest first, then yesterday's", () => {
-    expect(list("2026-12-31T23:30:00Z").slice(0, 6)).toEqual(["2026-12-31/20", "2026-12-31/16", "2026-12-31/13", "2026-12-31/6", "2026-12-31/1", "2026-12-30/20"]);
+  it("tries the issuances sent so far for the outlook day in effect, newest first", () => {
+    expect(list("2026-12-31T23:30:00Z")).toEqual(["2026-12-31/20", "2026-12-31/16", "2026-12-31/13", "2026-12-31/6"]);
+    expect(list("2026-12-31T14:00:00Z")).toEqual(["2026-12-31/13", "2026-12-31/6"]);
   });
-  it("allows an issuance that arrives a few minutes before its nominal hour", () => {
+  it("allows an issuance that arrives before its nominal hour", () => {
     expect(list("2026-12-31T19:55:00Z")[0]).toBe("2026-12-31/20");
     expect(list("2026-12-31T18:55:00Z")[0]).toBe("2026-12-31/16");
   });
-  it("falls back to yesterday's evening outlook just after midnight UTC", () => {
-    expect(list("2027-01-01T00:10:00Z").slice(0, 3)).toEqual(["2027-01-01/1", "2026-12-31/20", "2026-12-31/16"]);
+  it("files the 01 UTC update under the day it updates, not the new calendar day", () => {
+    // Checked against the service on 1 Jan 2027: valid=2026-12-31&cycle=1 was sent at 00:44 UTC on 1 Jan
+    // and runs 01:00 to 12:00 UTC; valid=2027-01-01&cycle=1 was empty.
+    expect(list("2027-01-01T03:00:00Z")).toEqual(["2026-12-31/1", "2026-12-31/20", "2026-12-31/16", "2026-12-31/13", "2026-12-31/6"]);
+    expect(list("2027-01-01T08:00:00Z")[0]).toBe("2026-12-31/1");
+    expect(list("2027-01-01T00:10:00Z")[0]).toBe("2026-12-31/1"); // may not be out yet; the 20 UTC one is tried next
+  });
+  it("moves to the new outlook day at 12 UTC, starting from the issuance sent at 06 UTC", () => {
+    expect(list("2027-01-01T11:59:00Z")[0]).toBe("2026-12-31/1");
+    expect(list("2027-01-01T12:00:00Z")).toEqual(["2027-01-01/13", "2027-01-01/6"]);
+  });
+  it("never asks for an issuance filed under a date that has not started its outlook day", () => {
+    for (let h = 0; h < 48; h++) {
+      const now = new Date(Date.UTC(2027, 0, 1, h, 30));
+      for (const c of day1Candidates(now)) expect(Date.parse(`${c.valid}T12:00:00Z`)).toBeLessThanOrEqual(now.getTime());
+    }
   });
 });
 

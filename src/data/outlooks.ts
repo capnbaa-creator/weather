@@ -95,15 +95,17 @@ export interface OutlookArea { threshold: string; info: RiskInfo; start: Date; e
 
 /**
  * The (date, cycle) pairs to try, most recent first, to find the Day 1 outlook in effect.
- * SPC issues Day 1 at about 01, 06, 13, 16, and 20 UTC; each is filed under its UTC issue date.
+ * An outlook day runs from 12 UTC to 12 UTC and is filed under the date it starts. Its issuances
+ * are cycle 6 (sent about 06 UTC, before the day starts), 13, 16, 20, and 1, which is sent about
+ * 01 UTC the next calendar day but still filed under the day it updates.
  */
 export function day1Candidates(now: Date): { valid: string; cycle: number }[] {
-  const out: { valid: string; cycle: number }[] = [];
-  for (const back of [0, 1]) {
-    const day = new Date(now.getTime() - back * 86_400_000).toISOString().slice(0, 10);
-    for (const cycle of [20, 16, 13, 6, 1]) if (back === 1 || cycle <= now.getUTCHours() + 1) out.push({ valid: day, cycle });
-  }
-  return out;
+  const dayStart = new Date(now.getTime() - 12 * 3_600_000); // the outlook day in effect began at 12 UTC on this date
+  const valid = dayStart.toISOString().slice(0, 10);
+  const hoursIn = (now.getTime() - Date.parse(`${valid}T00:00:00Z`)) / 3_600_000; // 12 to 36
+  // Each issuance arrives up to an hour before its nominal time.
+  const sentBy: [cycle: number, hour: number][] = [[1, 24], [20, 19], [16, 15], [13, 12], [6, 0]];
+  return sentBy.filter(([, hour]) => hoursIn >= hour).map(([cycle]) => ({ valid, cycle }));
 }
 
 /** The categorical risk areas of an outlook that is in effect at `now`, lowest risk first; empty if it is not. */

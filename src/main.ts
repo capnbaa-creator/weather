@@ -11,7 +11,7 @@ import { PTYPE_KEY, TOTAL_TICKS_IN, totalsGradient, totalsPercent } from "./lib/
 import { satelliteProduct, solarElevationDeg, type SatelliteProduct } from "./lib/sky";
 import { fToKelvin, IR_TICKS_F, legendGradient, legendPercent } from "./lib/satlegend";
 import { keyIndex } from "./lib/keys";
-import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches } from "./data/outlooks";
+import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches, type Discussion, type OutlookArea, type Watch } from "./data/outlooks";
 import { fetchCellsRaw, fetchReportsRaw, parseCells, parseReports } from "./data/storms";
 import { createLocator } from "./map/locate";
 import { fetchFrontCharts, nearestChart, type FrontChart } from "./data/fronts";
@@ -81,7 +81,7 @@ let waited = 0;
 type RadarView = "national" | "site" | "velocity";
 let radarView: RadarView = "national";
 let radarSite: RadarSite | null = null;   // nearest radar to the place shown, once looked up
-let radarSiteFor: unknown = null;         // the place that lookup was for
+let radarSiteFor = -1;                    // the place (by sequence number) that lookup was for
 let showingSite: RadarSite | null = null; // the radar actually on screen (null while showing the mosaic)
 let timelineKey = "";
 let startingUp = true; // saved settings are being applied, as opposed to the user changing one
@@ -157,12 +157,12 @@ nowBtn.addEventListener("click", () => { stop(); select(nowIndex(frames)); });
 async function siteFrames(): Promise<{ site: RadarSite; frames: Frame[] } | null> {
   if (radarView === "national" || !active) return null;
   try {
-    if (radarSiteFor !== active) {
-      const place = active;
-      const found = await fetchNearestRadar(place.lat, place.lon);
-      if (place !== active) return null;
+    if (radarSiteFor !== placeSeq) {
+      const at = placeSeq;
+      const found = await fetchNearestRadar(active.lat, active.lon);
+      if (at !== placeSeq) return null;
       radarSite = found;
-      radarSiteFor = place;
+      if (found) radarSiteFor = at; // an empty answer is not remembered, so it is asked again next time
     }
     if (!radarSite) return null;
     const product = radarView === "velocity" ? "N0S" : "N0B";
@@ -173,11 +173,14 @@ async function siteFrames(): Promise<{ site: RadarSite; frames: Frame[] } | null
   }
 }
 
+let refreshSeq = 0;
 async function refresh() {
+  const seq = ++refreshSeq;
   try {
     // Forecast frames are optional: radar still works if the model metadata is unavailable.
     const [local, init] = await Promise.all([siteFrames(), fetchHrrrInit().catch(() => hrrrInit)]);
     const obs = local ? local.frames : buildObsFrames(await fetchLatestComposite());
+    if (seq !== refreshSeq) return; // a newer request (another view, place or setting) supersedes this one
     // Velocity has no forecast counterpart, so its timeline stops at the latest scan.
     const next = assembleTimeline(obs, init, !(local && radarView === "velocity"), forecastByType ? "REFP" : "REFD");
     updateFailed = false;
@@ -197,6 +200,7 @@ async function refresh() {
       return;
     }
   } catch {
+    if (seq !== refreshSeq) return;
     updateFailed = true;
   }
   render();
@@ -240,10 +244,15 @@ async function refreshConditions() {
   try {
     if (!active) return;
     if (!stations.length) {
-      const place = active;
-      info ??= await fetchPointInfo(place.lat, place.lon); // retried here if the first lookup failed
-      const found = await fetchStations(info, 14); // more than are shown: only airports with a current report are kept
-      if (seq !== conditionsSeq || place !== active) return;
+      const place = active, at = placeSeq;
+      if (!info) { // the first lookup failed: try again, and apply everything it would have
+        const got = await fetchPointInfo(place.lat, place.lon);
+        if (seq !== conditionsSeq || at !== placeSeq) return;
+        if (applyPointInfo(place, got)) { outlookDays = []; outlookFetchedAt = 0; skyDays = []; skyFetchedAt = 0; refreshOutlook(); refreshSky(); }
+        refreshPointOutlooks();
+      }
+      const found = await fetchStations(info!, 14); // more than are shown: only airports with a current report are kept
+      if (seq !== conditionsSeq || at !== placeSeq) return;
       stations = found;
       selectedId ??= stations[0]?.id ?? null;
       refreshAlerts(); // the stations' states define the region whose alerts are listed
@@ -281,10 +290,10 @@ conditionsEl.addEventListener("click", () => { conditionsLevel = ((conditionsLev
 /** Sun times and UV for the fully opened card. Optional: if it fails, those rows are simply absent. */
 async function refreshSky() {
   if (conditionsLevel < 2 || !active || Date.now() - skyFetchedAt < 60 * 60_000) return;
-  const place = active;
+  const place = active, at = placeSeq;
   try {
     const got = await fetchSky(place.lat, place.lon, displayZone());
-    if (place !== active) return;
+    if (at !== placeSeq) return;
     skyDays = got;
     skyFetchedAt = Date.now();
     renderLocal();
@@ -311,8 +320,10 @@ const alertsUi = createAlertsUi($<HTMLButtonElement>("alert-banner"), $<HTMLButt
 const alertLayer = createAlertLayer(map, (id) => { stop(); alertsUi.open(id); });
 let alertState: AlertState = { here: [], region: [], failed: false, updated: null };
 
+let alertSeq = 0;
 async function refreshAlerts() {
   if (!active) return;
+  const seq = ++alertSeq; // two requests can overlap (before and after the region is known): the newer one wins
   const place = active, states = regionStates(info, stations);
   alertsUi.setPlace(place.name, states.join(", "));
   try {
@@ -321,10 +332,10 @@ async function refreshAlerts() {
       fetchPointAlerts(place.lat, place.lon),
       states.length ? fetchAreaAlerts(states) : Promise.resolve(null),
     ]);
-    if (place !== active) return; // the place changed while this was loading
+    if (seq !== alertSeq) return; // the place changed, or a newer request started, while this was loading
     alertState = { here, region: region ?? here, failed: false, updated: new Date() };
   } catch {
-    if (place !== active) return;
+    if (seq !== alertSeq) return;
     // Keep showing the last known alerts, but mark them as unconfirmed.
     alertState = { ...alertState, failed: true };
   }
@@ -399,24 +410,32 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) { re
 const outlookLayer = createOutlookLayer(map);
 
 /** Today's risk areas with watches and mesoscale discussions; each part is independent of the others. */
+const outlookMap: { areas: OutlookArea[]; watches: Watch[]; discussions: Discussion[] } = { areas: [], watches: [], discussions: [] };
 async function refreshOutlookMap() {
   if (!outlookLayer.isOn()) return;
   const now = new Date();
   const [areas, watches, discussions] = await Promise.all([
-    fetchDay1Areas(now).catch(() => []), fetchWatches(now).catch(() => []), fetchDiscussions(now).catch(() => []),
+    fetchDay1Areas(now).catch(() => null), fetchWatches(now).catch(() => null), fetchDiscussions(now).catch(() => null),
   ]);
-  outlookLayer.update(areas, watches, discussions);
+  // A part that could not be fetched keeps what was showing (less anything that has since expired),
+  // so one failed request does not make a watch vanish as if it had ended.
+  const current = <T extends { end: Date }>(list: T[]) => list.filter((x) => x.end > now);
+  outlookMap.areas = areas ?? current(outlookMap.areas);
+  outlookMap.watches = watches ?? current(outlookMap.watches);
+  outlookMap.discussions = discussions ?? current(outlookMap.discussions);
+  outlookLayer.update(outlookMap.areas, outlookMap.watches, outlookMap.discussions);
+  if (!areas || !watches || !discussions) window.setTimeout(refreshOutlookMap, 60_000); // try again soon
 }
 
 /** Outlooks covering the place shown, for the Alerts screen. */
 async function refreshPointOutlooks() {
   if (!active) return;
-  const place = active;
+  const place = active, at = placeSeq;
   try {
     const got = await fetchPointOutlooks(place.lat, place.lon);
-    if (place === active) alertsUi.setOutlooks(got);
+    if (at === placeSeq) alertsUi.setOutlooks(got);
   } catch {
-    if (place === active) alertsUi.setOutlooks("failed");
+    if (at === placeSeq) alertsUi.setOutlooks("failed");
   }
 }
 setInterval(refreshOutlookMap, 15 * 60_000);
@@ -443,7 +462,9 @@ function satelliteChoice(): SatelliteProduct {
   return satelliteProduct(solarElevationDeg(new Date(), c.lat, c.lng));
 }
 
+let satSeq = 0;
 async function refreshSatellite() {
+  const seq = ++satSeq;
   satBox.hidden = !satelliteLayer.isOn();
   if (!satelliteLayer.isOn()) { satLegend.hidden = true; return; }
   const product = satelliteChoice();
@@ -451,7 +472,7 @@ async function refreshSatellite() {
   satShown = product;
   let taken: Date | null = null;
   try { taken = await fetchSatelliteTime(product); } catch { /* the image still loads; only its time is unknown */ }
-  if (!satelliteLayer.isOn()) return;
+  if (!satelliteLayer.isOn() || seq !== satSeq) return; // turned off, or a newer request is on its way
   // Without the image time, refresh on a five-minute clock instead.
   satelliteLayer.show(product, taken ? taken.toISOString() : String(Math.floor(Date.now() / 300_000)));
   satLabel.textContent = `Satellite: ${product}${taken ? `, ${formatTime(taken, new Date())}` : ""}`;
@@ -603,15 +624,15 @@ async function refreshOutlook() {
   }
   if (!outlookDays.length) renderOutlook(outlookEl, [], "loading");
   if (!active) return;
-  const place = active;
+  const place = active, at = placeSeq;
   try {
     const got = await fetchOutlook(place.lat, place.lon, displayZone());
-    if (place !== active) return; // the place changed while this was loading
+    if (at !== placeSeq) return; // the place changed while this was loading
     outlookDays = got;
     outlookFetchedAt = Date.now();
     renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "ready");
   } catch {
-    if (place !== active) return;
+    if (at !== placeSeq) return;
     // Keep the last outlook if there is one; days that have passed drop off on their own.
     renderOutlook(outlookEl, fromToday(outlookDays, new Date()), "failed");
   }
@@ -700,6 +721,32 @@ function showPlaceName() {
   placesSheet.update(active?.id ?? "", name, favorites, onPhone ? null : fav);
 }
 
+/**
+ * Apply what NWS says about the place shown: its time zone, its forecast office, and a town name
+ * for a place known only by coordinates. Returns true if the display time zone changed.
+ */
+function applyPointInfo(next: Place, got: PointInfo): boolean {
+  info = got;
+  let zoneChanged = false;
+  if (got.timeZone && got.timeZone !== displayZone() && setDisplayZone(got.timeZone)) {
+    zoneChanged = true;
+    localSheet.setPlace(active!);
+    rerenderTimes();
+  }
+  // Name places that came from coordinates alone (the phone, or a spot picked on the map).
+  const town = got.city ? `${tidyTown(got.city)}${got.state ? `, ${got.state}` : ""}` : null;
+  if (town && (next.id === GPS_ID || next.name.startsWith("Map point"))) {
+    active = { ...next, name: `Near ${town}` };
+    // A favorite starred before its town was known gets the town's name too.
+    if (findFavorite(favorites, next)?.name.startsWith("Map point")) { favorites = renameFavorite(favorites, next, town); saveFavorites(); }
+    localSheet.setPlace(active);
+    forecastSheet.setPlace(active);
+    showPlaceName();
+  }
+  localSheet.refreshDiscussion(); // the forecast office is now known
+  return zoneChanged;
+}
+
 /** Make `next` the place shown everywhere, clearing the previous place's data first so none of it lingers. */
 async function setActivePlace(next: Place, recentre: boolean) {
   const seq = ++placeSeq;
@@ -727,25 +774,9 @@ async function setActivePlace(next: Place, recentre: boolean) {
   try {
     const got = await fetchPointInfo(next.lat, next.lon);
     if (seq !== placeSeq) return;
-    info = got;
+    applyPointInfo(next, got);
   } catch {
-    if (seq !== placeSeq) return;
-  }
-  if (info) {
-    if (info.timeZone && info.timeZone !== displayZone() && setDisplayZone(info.timeZone)) {
-      localSheet.setPlace(active);
-      rerenderTimes();
-    }
-    // Name places that came from coordinates alone (the phone, or a spot picked on the map).
-    const town = info.city ? `${tidyTown(info.city)}${info.state ? `, ${info.state}` : ""}` : null;
-    if (town && (next.id === GPS_ID || next.name.startsWith("Map point"))) {
-      active = { ...next, name: `Near ${town}` };
-      // A favorite starred before its town was known gets the town's name too.
-      if (findFavorite(favorites, next)?.name.startsWith("Map point")) { favorites = renameFavorite(favorites, next, town); saveFavorites(); }
-      localSheet.setPlace(active);
-      forecastSheet.setPlace(active);
-      showPlaceName();
-    }
+    if (seq !== placeSeq) return; // the conditions refresh below tries the lookup again
   }
   refreshConditions(); // also refreshes alerts once the nearby stations are known
   refreshAlerts();
@@ -768,9 +799,9 @@ const locator = createLocator(map, say, {
   },
   // No position: fall back to home so the app is still useful, and say so.
   onUnavailable() {
-    if (active) return;
-    following = false;
-    setActivePlace(HOME, true);
+    // Deferred: this can be called while the app is still starting up. Following stays on, so a
+    // position that arrives later (after a timeout or a brief outage) is still used.
+    window.setTimeout(() => { if (!active) setActivePlace(HOME, true); }, 0);
   },
 });
 
@@ -796,7 +827,7 @@ aimBtn.addEventListener("click", () => {
   const target = focusPoint(map);
   const offset = active ? map.latLngToContainerPoint([active.lat, active.lon]).distanceTo(target) : Infinity;
   if (active && aimAction(offset) === "same") { say("The crosshair is already on this place. Move the map to choose another spot.", 5000); return; }
-  const c = map.containerPointToLatLng(target);
+  const c = map.containerPointToLatLng(target).wrap(); // the map repeats sideways: bring the longitude back to -180..180
   hush();
   // A favorite under the crosshair keeps its saved name.
   const fav = findFavorite(favorites, { lat: c.lat, lon: c.lng });

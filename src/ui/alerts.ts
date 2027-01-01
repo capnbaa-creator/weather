@@ -29,6 +29,8 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
   let placeName = "", regionName = "";
   let state: AlertState = { here: [], region: [], failed: false, updated: null };
   let focusId: string | null = null;
+  let jumpToFocus = false;          // scroll to the focused alert on the next draw only
+  let openIds = new Set<string>();   // alerts the reader has expanded
   let outlooks: PointOutlook[] | "loading" | "failed" = "loading";
 
   const frame = createSheetFrame(sheetRoot, {
@@ -88,7 +90,7 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
     if (a.description) d.append(el("p", "a-text", a.description));
     if (a.instruction) d.append(el("h4", undefined, "What to do"), el("p", "a-text", a.instruction));
     if (a.sender) d.append(el("p", "a-sender", a.sender));
-    if (a.id === focusId) d.open = true;
+    if (a.id === focusId || openIds.has(a.id)) d.open = true;
     return d;
   }
 
@@ -98,6 +100,9 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
       ? `Alert update failed${state.updated ? ` · last checked ${formatTime(state.updated, now)}` : ""}. Alerts may be missing.`
       : state.updated ? `Checked ${formatTime(state.updated, now)}` : "Checking…";
     frame.status.classList.toggle("error", state.failed);
+    // A refresh arrives every two minutes: keep whatever the reader has opened, and their scroll position.
+    openIds = new Set([...sheetRoot.querySelectorAll<HTMLDetailsElement>("details[open][data-id]")].map((d) => d.dataset.id!));
+    const scrollTop = sheetRoot.scrollTop, contentTop = frame.content.scrollTop;
     list.replaceChildren();
     elsewhereList.replaceChildren();
     const hereIds = new Set(state.here.map((a) => a.id));
@@ -111,7 +116,14 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
     section(list, `At ${placeName}`, state.here, state.updated || state.failed ? none : "Checking…");
     section(elsewhereList, regionName ? `Elsewhere in ${regionName}` : "Elsewhere nearby", elsewhere, state.updated || state.failed ? none : "Checking…");
     renderOutlooks();
-    if (focusId) (list.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`) ?? elsewhereList.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`))?.scrollIntoView({ block: "start" });
+    if (focusId && jumpToFocus) {
+      // Only when the sheet is opened on a particular alert; later refreshes leave the view alone.
+      (list.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`) ?? elsewhereList.querySelector<HTMLElement>(`[data-id="${CSS.escape(focusId)}"]`))?.scrollIntoView({ block: "start" });
+      jumpToFocus = false;
+    } else {
+      sheetRoot.scrollTop = scrollTop;
+      frame.content.scrollTop = contentTop;
+    }
   }
 
   function renderBanner() {
@@ -143,6 +155,9 @@ export function createAlertsUi(banner: HTMLButtonElement, button: HTMLButtonElem
 
   function open(id: string | null = null) {
     focusId = id;
+    jumpToFocus = id !== null;
+    openIds = new Set();
+    sheetRoot.querySelectorAll<HTMLDetailsElement>("details[open][data-id]").forEach((d) => { d.open = false; }); // start fresh each time the sheet opens
     frame.open();
   }
   banner.addEventListener("click", () => open(state.here[0]?.id ?? null));

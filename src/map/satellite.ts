@@ -6,7 +6,7 @@ import { useImageryLabels } from "./map";
 
 /** The latest satellite image, drawn above the base map and below the radar. */
 export function createSatelliteLayer(map: L.Map) {
-  let layer: L.TileLayer | null = null;
+  const layers: L.TileLayer[] = []; // oldest first; normally one, more while a newer image is loading
   let shown = ""; // product and image stamp currently on the map
   let on = false;
 
@@ -18,17 +18,16 @@ export function createSatelliteLayer(map: L.Map) {
     const next = retryFailedTiles(L.tileLayer(`${tileUrl(SATELLITE_LAYER[product])}?t=${encodeURIComponent(stamp)}`, {
       zIndex: 2, maxNativeZoom: product === "visible" ? 9 : 7, attribution: "Satellite: NOAA GOES via Iowa Environmental Mesonet",
     })).addTo(map);
-    const prev = layer;
-    layer = next;
+    layers.push(next);
     shown = key;
-    // Keep the previous image until the new one has drawn, to avoid a flash of the bare map.
-    if (prev) next.once("load", () => prev.remove());
+    // Keep earlier images until the new one has drawn, to avoid a flash of the bare map.
+    next.once("load", () => { const i = layers.indexOf(next); if (i > 0) for (const old of layers.splice(0, i)) old.remove(); });
   }
 
   function setVisible(v: boolean) {
     on = v;
     useImageryLabels(map, v);
-    if (!v) { layer?.remove(); layer = null; shown = ""; }
+    if (!v) { for (const l of layers.splice(0)) l.remove(); shown = ""; }
   }
   return { show, setVisible, isOn: () => on };
 }

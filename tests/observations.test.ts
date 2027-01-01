@@ -108,3 +108,18 @@ describe("historyDates", () => {
     expect(historyDates(new Date("2027-01-01T07:00:00Z"), cst)).toEqual(["2026-12-31", "2027-01-01"]);
   });
 });
+
+describe("stale reports", () => {
+  const row = (valid: string) => ({ station: "XYZ", network: "TN_ASOS", utc_valid: valid, local_valid: valid.replace("Z", ""), tmpf: 50, sknt: 5, drct: 180 });
+  const now = new Date("2027-01-01T14:00:00Z");
+  it("keeps a report from within the last two hours", () => {
+    expect(parseCurrents({ data: [row("2027-01-01T12:10:00Z")] }, now).has("XYZ")).toBe(true);
+  });
+  it("drops a station whose newest report is older than that, however it is presented", () => {
+    expect(parseCurrents({ data: [row("2027-01-01T11:50:00Z")] }, now).has("XYZ")).toBe(false);
+    expect(parseCurrents({ data: [row("2026-12-30T16:00:00Z")] }, now).has("XYZ")).toBe(false); // 46 hours old, as seen live
+  });
+  it("applies no age limit when no current time is given", () => {
+    expect(parseCurrents({ data: [row("2026-12-30T16:00:00Z")] }).has("XYZ")).toBe(true);
+  });
+});

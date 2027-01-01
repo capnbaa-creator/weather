@@ -27,6 +27,16 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
 - **Forecast service checks.** Open-Meteo rate-limits the build machine, so the day tiles, hourly
   icons, UV, sun times, and snowfall were verified on the phone or with saved data, not live here.
 
+## Known limits found in the 1 Jan 2027 bug review (not fixed)
+
+- **Very small phones** (about 375 x 548, iPhone SE size): with a map key and the alert banner both
+  showing, the round buttons are partly covered by the screen buttons. Larger phones are clear.
+- **Landscape on a phone** is not laid out: the bottom panel and day strip cover most of the map.
+- **Outside the United States** the place has no NWS time zone, so times show in Central time, and
+  conditions and alerts are unavailable (stated on screen). The app is scoped to the lower 48.
+- **A location error followed by a later fix** now switches from home to the phone's position;
+  reasoned from the code, not reproduced.
+
 ## Remaining features, in order
 
 1. Wind particle animation
