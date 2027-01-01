@@ -6,6 +6,8 @@ import { createFrontLayer } from "./map/fronts";
 import { createCellLayer, createReportLayer } from "./map/storms";
 import { createOutlookLayer } from "./map/outlook";
 import { createSatelliteLayer } from "./map/satellite";
+import { createTotalsLayer } from "./map/totals";
+import { PTYPE_KEY, TOTAL_TICKS_IN, totalsGradient, totalsPercent } from "./lib/precipscale";
 import { satelliteProduct, solarElevationDeg, type SatelliteProduct } from "./lib/sky";
 import { fToKelvin, IR_TICKS_F, legendGradient, legendPercent } from "./lib/satlegend";
 import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches } from "./data/outlooks";
@@ -27,12 +29,25 @@ import { createLocalSheet } from "./ui/local";
 import { fetchOutlook, fetchSky, fromToday, skyToday, type DayOutlook, type SkyDay } from "./data/outlook";
 import { renderOutlook } from "./ui/outlook";
 import { createRadarPlayer } from "./map/player";
-import { fetchHrrrInit, fetchLatestComposite, fetchNearestRadar, fetchSatelliteTime, fetchScans, type RadarSite } from "./data/mesonet";
+import { fetchHrrrInit, fetchLatestComposite, fetchNearestRadar, fetchSatelliteTime, fetchScans, fetchTotalPeriod, TOTAL_HOURS, type RadarSite, type TotalHours } from "./data/mesonet";
 import { assembleTimeline, buildObsFrames, buildSiteFrames, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
 import { ageMinutes, displayZone, formatTime, formatOffset, setDisplayZone } from "./lib/time";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const panel = $("panel"), badge = $("badge"), statusMain = $("status-main"), statusSub = $("status-sub");
+// Key for forecast frames colored by precipitation type: each type runs light to dark with intensity.
+const ptypeLegend = $("ptype-legend");
+for (const k of PTYPE_KEY) {
+  const item = document.createElement("span");
+  item.className = "pt-item";
+  const swatch = document.createElement("span");
+  swatch.className = "pt-swatch";
+  swatch.style.background = `linear-gradient(to right, ${k.colors.join(", ")})`;
+  const label = document.createElement("span");
+  label.textContent = k.label;
+  item.append(swatch, label);
+  ptypeLegend.append(item);
+}
 const playBtn = $<HTMLButtonElement>("play"), nowBtn = $<HTMLButtonElement>("now");
 const scrub = $<HTMLInputElement>("scrub");
 
@@ -68,6 +83,7 @@ let radarSite: RadarSite | null = null;   // nearest radar to the place shown, o
 let radarSiteFor: unknown = null;         // the place that lookup was for
 let showingSite: RadarSite | null = null; // the radar actually on screen (null while showing the mosaic)
 let timelineKey = "";
+let forecastByType = false; // forecast frames colored by rain, snow, freezing rain, and sleet
 
 function render() {
   if (!frames.length) {
@@ -86,6 +102,7 @@ function render() {
   else if (!showingSite && radarView !== "national") sub += " · local radar unavailable, showing national";
   if (updateFailed) sub += " · update failed";
   statusSub.textContent = sub;
+  ptypeLegend.hidden = !(forecast && forecastByType);
   // Healthy radar data is under ~10 minutes old; flag stale data or failed updates.
   panel.classList.toggle("stale", updateFailed || (latestObs !== null && ageMinutes(latestObs, now) > 15));
 }
@@ -156,7 +173,7 @@ async function refresh() {
     const [local, init] = await Promise.all([siteFrames(), fetchHrrrInit().catch(() => hrrrInit)]);
     const obs = local ? local.frames : buildObsFrames(await fetchLatestComposite());
     // Velocity has no forecast counterpart, so its timeline stops at the latest scan.
-    const next = assembleTimeline(obs, init, !(local && radarView === "velocity"));
+    const next = assembleTimeline(obs, init, !(local && radarView === "velocity"), forecastByType ? "REFP" : "REFD");
     updateFailed = false;
     const key = next.map((f) => f.layer).join("|");
     if (key !== timelineKey) {
@@ -438,6 +455,41 @@ setInterval(refreshSatellite, 5 * 60_000);
 map.on("moveend", () => { if (satelliteLayer.isOn() && satelliteChoice() !== satShown) refreshSatellite(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSatellite(); });
 
+// ---- Precipitation totals ----
+
+const totalsLayer = createTotalsLayer(map);
+const totalsBox = $("totals-box"), totalsLabel = $("totals-label"), totalsPeriods = $("totals-periods");
+let totalsHours: TotalHours = 24;
+totalsBox.querySelector<HTMLElement>(".sl-bar")!.style.background = totalsGradient();
+for (const inches of TOTAL_TICKS_IN) {
+  const tick = document.createElement("span");
+  tick.textContent = String(inches);
+  tick.style.left = `${totalsPercent(inches)}%`;
+  totalsBox.querySelector(".sl-ticks")!.append(tick);
+}
+const totalsButtons = TOTAL_HOURS.map((h) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = `${h} h`;
+  b.addEventListener("click", () => { totalsHours = h; refreshTotals(); });
+  totalsPeriods.append(b);
+  return b;
+});
+
+async function refreshTotals() {
+  totalsBox.hidden = !totalsLayer.isOn();
+  if (!totalsLayer.isOn()) return;
+  const hours = totalsHours;
+  totalsButtons.forEach((b, i) => b.setAttribute("aria-pressed", String(TOTAL_HOURS[i] === hours)));
+  let period: { start: Date; end: Date } | null = null;
+  try { period = await fetchTotalPeriod(hours); } catch { /* the image still loads; only its period is unknown */ }
+  if (!totalsLayer.isOn() || hours !== totalsHours) return;
+  totalsLayer.show(hours, period ? period.end.toISOString() : String(Math.floor(Date.now() / 900_000)));
+  totalsLabel.textContent = period ? `Total to ${formatTime(period.end, new Date())}` : "Precipitation total";
+}
+setInterval(refreshTotals, 10 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTotals(); });
+
 // ---- Layer menu ----
 
 const streetsLayer = createStreetsLayer(map);
@@ -451,6 +503,8 @@ function applyLayer(id: string, on: boolean) {
   else if (id === "reports") { reportLayer.setVisible(on); refreshReports(); }
   else if (id === "outlook") { outlookLayer.setVisible(on); refreshOutlookMap(); }
   else if (id === "satellite") { satelliteLayer.setVisible(on); refreshSatellite(); }
+  else if (id === "totals") { totalsLayer.setVisible(on); refreshTotals(); }
+  else if (id === "ptype") { forecastByType = on; if (frames.length) refresh(); }
   else if (id === "fronts") {
     frontsOn = on;
     frontLayer.setVisible(on);
@@ -460,6 +514,8 @@ function applyLayer(id: string, on: boolean) {
 }
 const LAYERS = [
   { id: "radar", label: "Radar", note: "observed and future", on: true },
+  { id: "ptype", label: "Forecast by type", note: "rain, snow, ice", on: false },
+  { id: "totals", label: "Precip totals", note: "radar-estimated", on: false },
   { id: "satellite", label: "Satellite", note: "clouds, day or night", on: false },
   { id: "streets", label: "Streets", note: "highways and major roads", on: true },
   { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },

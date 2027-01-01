@@ -19,19 +19,23 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
   if icons disagree with what is seen.
 - **Rotation flags on storm cells.** A flag raises a cell's marker only at 45 dBZ or more (40 for the
   vortex signature). Chosen to cut false alarms; not calibrated.
+- **Map keys and screen space.** The satellite, totals, and forecast-by-type keys each add height to
+  the timeline panel. Fold them into the interface redesign.
 - **Forecast service checks.** Open-Meteo rate-limits the build machine, so the day tiles, hourly
   icons, UV, sun times, and snowfall were verified on the phone or with saved data, not live here.
 
 ## Remaining features, in order
 
-1. Precipitation totals layer, and precipitation type on the map
-2. Wind particle animation
-3. Model picker on the local forecast
-4. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
-5. Installable and offline behavior
+1. Wind particle animation
+2. Model picker on the local forecast
+3. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
+4. Installable and offline behavior
 
 ## Ideas raised but not scheduled
 
+- Precipitation type on observed radar (the source colors only forecast frames by type)
+- Forecast precipitation totals on the map (none found without a key; the Forecast screen has point totals)
+- Tap the map for the precipitation total at a point
 - Days 2 and 3 of the severe outlook on the map
 - Plain base velocity for single-site radar (the source had only storm-relative velocity)
 - Glossary for forecast-discussion abbreviations

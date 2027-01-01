@@ -15,9 +15,12 @@ export function obsLayer(valid: Date): string {
   return `ridge::USCOMP-N0Q-${mesonetStamp(valid)}`;
 }
 
+// Forecast radar products: plain simulated reflectivity, or the same colored by precipitation type.
+export type FcstProduct = "REFD" | "REFP";
+
 /** HRRR simulated reflectivity for a specific model run and forecast minute. */
-export function hrrrLayer(init: Date, minute: number): string {
-  return `hrrr::REFD-F${String(minute).padStart(4, "0")}-${mesonetStamp(init)}`;
+export function hrrrLayer(init: Date, minute: number, product: FcstProduct = "REFD"): string {
+  return `hrrr::${product}-F${String(minute).padStart(4, "0")}-${mesonetStamp(init)}`;
 }
 
 /** Observed frames ending at `latest`, oldest first. */
@@ -31,11 +34,11 @@ export function buildObsFrames(latest: Date, spanMin = 120, stepMin = 5): Frame[
 }
 
 /** Forecast frames strictly after the latest observation: every 15 minutes to the end of the run. */
-export function buildFcstFrames(latestObs: Date, init: Date): Frame[] {
+export function buildFcstFrames(latestObs: Date, init: Date, product: FcstProduct = "REFD"): Frame[] {
   const frames: Frame[] = [];
   for (let m = 0; m <= HRRR_MAX_MIN; m += HRRR_STEP_MIN) {
     const valid = new Date(init.getTime() + m * MIN);
-    if (valid.getTime() > latestObs.getTime()) frames.push({ kind: "fcst", layer: hrrrLayer(init, m), valid });
+    if (valid.getTime() > latestObs.getTime()) frames.push({ kind: "fcst", layer: hrrrLayer(init, m, product), valid });
   }
   return frames;
 }
@@ -53,9 +56,9 @@ export function buildSiteFrames(siteId: string, product: SiteProduct, scans: Dat
 }
 
 /** Observed frames followed, optionally, by forecast frames after the last observation. */
-export function assembleTimeline(obs: Frame[], hrrrInit: Date | null, withForecast: boolean): Frame[] {
+export function assembleTimeline(obs: Frame[], hrrrInit: Date | null, withForecast: boolean, product: FcstProduct = "REFD"): Frame[] {
   const last = obs[obs.length - 1];
-  return [...obs, ...(withForecast && hrrrInit && last ? buildFcstFrames(last.valid, hrrrInit) : [])];
+  return [...obs, ...(withForecast && hrrrInit && last ? buildFcstFrames(last.valid, hrrrInit, product) : [])];
 }
 
 export function buildTimeline(latestObs: Date, hrrrInit: Date | null): Frame[] {

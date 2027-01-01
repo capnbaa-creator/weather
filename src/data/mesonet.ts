@@ -103,3 +103,22 @@ export function parseSatelliteTime(json: unknown): Date {
 export async function fetchSatelliteTime(product: keyof typeof SATELLITE_META): Promise<Date> {
   return parseSatelliteTime(await iemJson(`/data/gis/images/GOES/conus/${SATELLITE_META[product]}`, { cache: "no-store" }));
 }
+
+// ---- Radar-estimated precipitation totals (MRMS) ----
+
+export type TotalHours = 1 | 24 | 72;
+export const TOTAL_HOURS: TotalHours[] = [1, 24, 72];
+export const totalLayer = (hours: TotalHours): string => `mrms::p${hours}h-0`;
+
+/** The period a totals image covers, from its metadata file. */
+export function parseTotalPeriod(json: unknown): { start: Date; end: Date } {
+  const m = (json as { meta?: { start_valid?: unknown; end_valid?: unknown } } | null)?.meta;
+  const start = typeof m?.start_valid === "string" ? new Date(m.start_valid) : new Date(NaN);
+  const end = typeof m?.end_valid === "string" ? new Date(m.end_valid) : new Date(NaN);
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) throw new Error("Bad totals metadata");
+  return { start, end };
+}
+
+export async function fetchTotalPeriod(hours: TotalHours): Promise<{ start: Date; end: Date }> {
+  return parseTotalPeriod(await iemJson(`/data/gis/images/4326/mrms/p${hours}h.json`, { cache: "no-store" }));
+}

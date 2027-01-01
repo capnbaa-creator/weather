@@ -378,3 +378,18 @@ body.sheet-open { overflow: hidden; }
 .sl-ticks span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
 .sl-ticks span::before { content: ""; position: absolute; left: 50%; top: -4px; width: 1px; height: 4px; background: #c3ccd6; }
 .sl-note { font-size: 10.5px; line-height: 1.25; color: #9aa6b2; }
+
+/* ---- Precipitation totals and forecast-by-type keys ---- */
+#totals-box, #ptype-legend { flex-basis: 100%; margin-top: 2px; }
+#totals-box[hidden], #ptype-legend[hidden] { display: none; }
+.tb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 13px; color: #c3ccd6; }
+#totals-periods { display: flex; gap: 4px; }
+#totals-periods button { height: 28px; padding: 0 9px; border: 1px solid #3d4854; border-radius: 14px; background: transparent; color: #c3ccd6; font-size: 12px; }
+#totals-periods button[aria-pressed="true"] { background: #e8edf2; border-color: #e8edf2; color: #10151c; font-weight: 600; }
+#ptype-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: #c3ccd6; }
+.pt-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pt-swatch { width: 34px; height: 8px; border-radius: 2px; box-shadow: 0 0 0 1px #3d4854; }
+
+/* The bottom stack's empty areas (beside the round buttons, and the gaps) must not block the map. */
+#bottom { pointer-events: none; }
+#bottom > #outlook, #bottom > #panel { pointer-events: auto; }
