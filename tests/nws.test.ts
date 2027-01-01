@@ -16,14 +16,14 @@ describe("parseStations", () => {
 
 describe("parsePointInfo", () => {
   const point = (extra: object = {}) => ({ properties: {
-    timeZone: "America/New_York", observationStations: "https://api.weather.gov/gridpoints/OKX/33,35/stations",
+    cwa: "OKX", timeZone: "America/New_York", observationStations: "https://api.weather.gov/gridpoints/OKX/33,35/stations",
     relativeLocation: { properties: { city: "New York", state: "NY" } }, ...extra } });
   it("reads the time zone, state, nearest town, and station list", () => {
-    expect(parsePointInfo(point())).toEqual({ timeZone: "America/New_York", state: "NY", city: "New York", stationsUrl: "https://api.weather.gov/gridpoints/OKX/33,35/stations" });
+    expect(parsePointInfo(point())).toEqual({ timeZone: "America/New_York", state: "NY", city: "New York", office: "OKX", stationsUrl: "https://api.weather.gov/gridpoints/OKX/33,35/stations" });
   });
   it("tolerates missing optional fields", () => {
-    const i = parsePointInfo(point({ timeZone: undefined, relativeLocation: undefined }));
-    expect([i.timeZone, i.state, i.city]).toEqual([null, null, null]);
+    const i = parsePointInfo(point({ timeZone: undefined, relativeLocation: undefined, cwa: "not an office" }));
+    expect([i.timeZone, i.state, i.city, i.office]).toEqual([null, null, null, null]);
   });
   it("rejects a response with no station list, or one pointing at another host", () => {
     expect(() => parsePointInfo({ title: "Data Unavailable For Requested Point" })).toThrow();
@@ -35,10 +35,10 @@ describe("parsePointInfo", () => {
 describe("regionStates", () => {
   const s = parseStations(stations);
   it("lists the point's own state first, then the states of its nearest stations, without repeats", () => {
-    expect(regionStates({ timeZone: null, state: "TN", city: null, stationsUrl: "" }, s)).toEqual(["TN", "AR", "MS"]);
+    expect(regionStates({ timeZone: null, state: "TN", city: null, office: null, stationsUrl: "" }, s)).toEqual(["TN", "AR", "MS"]);
   });
   it("works before the stations or the point lookup are known", () => {
-    expect(regionStates({ timeZone: null, state: "NY", city: null, stationsUrl: "" }, [])).toEqual(["NY"]);
+    expect(regionStates({ timeZone: null, state: "NY", city: null, office: null, stationsUrl: "" }, [])).toEqual(["NY"]);
     expect(regionStates(null, s)).toEqual(["TN", "AR", "MS"]);
     expect(regionStates(null, [])).toEqual([]);
   });

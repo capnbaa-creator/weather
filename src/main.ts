@@ -276,7 +276,7 @@ $("open-forecast").addEventListener("click", () => { stop(); forecastSheet.open(
 
 // ---- Local forecast ----
 
-const localSheet = createLocalSheet($("local"), HOME);
+const localSheet = createLocalSheet($("local"), HOME, () => info?.office ?? null);
 $("open-local").addEventListener("click", () => { stop(); localSheet.open(); });
 
 // ---- Alerts ----

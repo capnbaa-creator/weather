@@ -2,6 +2,7 @@ import { fetchLocalForecast, type ForecastSeries, type LocalForecast } from "../
 import { nightBands, precipOnset, splitBySnow, totalBetween, totalOver } from "../lib/forecast";
 import { displayZone, formatTime, hourLabel, sameLocalDay } from "../lib/time";
 import { weatherIcon } from "./icons";
+import { fetchDiscussion, type ForecastDiscussion } from "../data/discussion";
 import { axisStyle, baseOptions, enableTouchCursor, uPlot } from "./chartkit";
 import { createSheetFrame, el } from "./sheet";
 
@@ -18,8 +19,12 @@ type Column = (number | null)[];
 const fmt = (v: number | null | undefined, digits: number) => (v === null || v === undefined ? "–" : v.toFixed(digits));
 
 /** Full-screen sheet: the short-term forecast for one point at 15-minute or hourly steps. */
-export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon: number; name: string }) {
+export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon: number; name: string }, getOffice: () => string | null = () => null) {
   let point = initial;
+  let discussion: ForecastDiscussion | null = null;
+  let discussionFor = "";        // the office the loaded discussion came from
+  let discussionAt = 0;
+  let discussionState: "idle" | "loading" | "failed" = "idle";
   let data: LocalForecast | null = null;
   let fetchedAt = 0;
   let range = RANGES[0];
@@ -30,7 +35,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
   const frame = createSheetFrame(root, {
     title: "Local forecast", sub: point.name, ranges: RANGES.map((r) => r.label),
     onRange: (i) => { range = RANGES[i]; cursorIdx = 0; draw(); },
-    onOpen: () => { if (data) draw(); load(); },
+    onOpen: () => { if (data) draw(); load(); loadDiscussion(); },
     onResize: () => { if (data) draw(); },
   });
   const { status } = frame;
@@ -48,7 +53,58 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     el("div", undefined, "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data. Each precipitation bar is the amount falling in the interval ending at that time, as liquid; bars are marked as snow when any snowfall is forecast in that interval. Shaded bands are night."),
     credit,
   );
-  frame.content.append(sunLine, hours, summary, readout, charts, foot);
+  const jump = el("button", "l-jump", "Forecaster's discussion ↓");
+  jump.type = "button";
+  const talk = el("section", "l-talk");
+  jump.addEventListener("click", () => talk.scrollIntoView({ behavior: "smooth", block: "start" }));
+  // The readout stays pinned only while its charts are on screen: sticky positioning ends with this wrapper.
+  const chartWrap = el("div", "l-chartwrap");
+  chartWrap.append(readout, charts);
+  frame.content.append(sunLine, jump, hours, summary, chartWrap, talk, foot);
+
+  /** The local NWS office's written reasoning. Primary sections open; aviation, marine, and the like folded. */
+  function renderDiscussion() {
+    talk.replaceChildren(el("h3", undefined, "Forecaster's discussion"));
+    if (!discussion) {
+      talk.append(el("p", "l-talk-note", discussionState === "loading" ? "Loading…" : discussionState === "failed" ? "The discussion could not be loaded." : "Not available for this place."));
+      return;
+    }
+    talk.append(el("p", "l-talk-note", `National Weather Service ${discussion.office} · issued ${formatTime(discussion.issued, new Date())}`));
+    for (const sec of discussion.sections) {
+      const d = el("details", "l-talk-sec");
+      d.open = sec.primary;
+      d.append(el("summary", undefined, sec.title));
+      if (sec.note) d.append(el("p", "l-talk-note", sec.note));
+      let list: HTMLElement | null = null;
+      for (const b of sec.blocks) {
+        if (b.kind === "bullet") { if (!list) { list = el("ul"); d.append(list); } list.append(el("li", undefined, b.text)); continue; }
+        list = null;
+        d.append(el("p", b.kind === "line" ? "l-talk-line" : undefined, b.text));
+      }
+      talk.append(d);
+    }
+  }
+
+  async function loadDiscussion() {
+    const office = getOffice();
+    if (!office) { if (discussionFor) { discussion = null; discussionFor = ""; } discussionState = "idle"; renderDiscussion(); return; }
+    if (discussion && discussionFor === office && Date.now() - discussionAt < 20 * 60_000) { renderDiscussion(); return; }
+    if (discussionFor !== office) discussion = null;
+    discussionState = "loading";
+    renderDiscussion();
+    try {
+      const got = await fetchDiscussion(office);
+      if (getOffice() !== office) return; // the place changed while this was loading
+      discussion = got;
+      discussionFor = office;
+      discussionAt = Date.now();
+      discussionState = "idle";
+    } catch {
+      if (getOffice() !== office) return;
+      discussionState = "failed";
+    }
+    renderDiscussion();
+  }
 
   const tile = (label: string, value: string, sub?: string) => {
     const t = el("div", "l-tile");
@@ -246,6 +302,9 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     data = null;
     fetchedAt = 0;
     cursorIdx = 0;
+    discussion = null; discussionFor = ""; discussionState = "idle";
+    renderDiscussion();
+    if (frame.isOpen()) loadDiscussion();
     status.textContent = "";
     draw();
     if (frame.isOpen()) load();

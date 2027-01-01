@@ -10,6 +10,7 @@ export interface PointInfo {
   timeZone: string | null;   // IANA name
   state: string | null;      // two-letter code
   city: string | null;       // nearest named place
+  office: string | null;     // three-letter forecast office, e.g. "MEG"
   stationsUrl: string;
 }
 
@@ -37,6 +38,7 @@ export function parsePointInfo(json: unknown): PointInfo {
     timeZone: typeof p.timeZone === "string" ? p.timeZone : null,
     state: typeof rel?.state === "string" && /^[A-Z]{2}$/.test(rel.state) ? rel.state : null,
     city: typeof rel?.city === "string" && rel.city ? rel.city : null,
+    office: typeof p.cwa === "string" && /^[A-Z]{3}$/.test(p.cwa) ? p.cwa : null,
     stationsUrl: url,
   };
 }
