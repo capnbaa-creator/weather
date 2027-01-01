@@ -533,7 +533,7 @@ function applyLayer(id: string, on: boolean) {
 }
 const LAYERS = [
   { id: "radar", label: "Radar", note: "observed and future", on: true },
-  { id: "ptype", label: "Future radar by type", note: "rain, snow, ice", on: false },
+  { id: "ptype", label: "Future radar by type", note: "rain, snow, ice", on: false, requires: ["radar"] },
   { id: "totals", label: "Precip totals", note: "radar-estimated", on: false },
   { id: "satellite", label: "Satellite", note: "clouds, day or night", on: false },
   { id: "streets", label: "Streets", note: "highways and major roads", on: true },
@@ -545,7 +545,7 @@ const LAYERS = [
   { id: "outlook", label: "Severe outlook", note: "risk areas, watches", on: false },
 ];
 const layerMenu = createLayerMenu($<HTMLButtonElement>("open-layers"), $("layers"), LAYERS, applyLayer, {
-  title: "Radar view", storageKey: "weather.radarview.v1", initial: "national",
+  title: "Radar view", storageKey: "weather.radarview.v1", initial: "national", requires: ["radar"],
   options: [
     { id: "national", label: "National mosaic", note: "all radars" },
     { id: "site", label: "Nearest radar", note: "finer detail" },

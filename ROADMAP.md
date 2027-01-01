@@ -19,6 +19,9 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
   if icons disagree with what is seen.
 - **Rotation flags on storm cells.** A flag raises a cell's marker only at 45 dBZ or more (40 for the
   vortex signature). Chosen to cut false alarms; not calibrated.
+- **Layers menu structure.** In the redesign, show layers that depend on another as a sub-category
+  under it (for example "Future radar by type" and the radar view choice under Radar). The menu
+  already records which layer requires which, so this is a display change.
 - **Map keys and screen space.** The satellite, totals, and forecast-by-type keys each add height to
   the timeline panel. Fold them into the interface redesign.
 - **Forecast service checks.** Open-Meteo rate-limits the build machine, so the day tiles, hourly
