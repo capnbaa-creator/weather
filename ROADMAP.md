@@ -1,0 +1,40 @@
+# Roadmap
+
+Working notes on what is left and what to revisit. Newest decisions are in the commit history.
+
+## To revisit
+
+- **Severe outlook: how it works.** Requested 1 Jan 2027, with no specifics yet; ask what should change
+  before redesigning. What exists today:
+  - Alerts screen, "Outlooks" section: SPC severe risk (with tornado, wind, hail probabilities), WPC
+    excessive rainfall, and fire weather, for the place shown, each day ahead.
+  - Layers, "Severe outlook": today's (Day 1) risk areas on the map, with active watches and
+    mesoscale discussions. Days 2 and later are not on the map.
+  - Nothing on the opening screen says an outlook applies to the place; it is only in the Alerts screen.
+- **Storm path bands.** Width follows NWS WarnGen's default polygon and the mean tracking error in
+  Johnson et al. (1998). The figures came from search excerpts, not the papers themselves; confirm
+  against the sources if they become readable.
+- **Sky icon thresholds.** 25 / 50 / 87 percent daylight cloud cover, thin high cloud counted at
+  half, precipitation if it falls in two or more daylight hours, fog if it lasts half the day. Adjust
+  if icons disagree with what is seen.
+- **Rotation flags on storm cells.** A flag raises a cell's marker only at 45 dBZ or more (40 for the
+  vortex signature). Chosen to cut false alarms; not calibrated.
+- **Forecast service checks.** Open-Meteo rate-limits the build machine, so the day tiles, hourly
+  icons, UV, sun times, and snowfall were verified on the phone or with saved data, not live here.
+
+## Remaining features, in order
+
+1. Precipitation totals layer, and precipitation type on the map
+2. Wind particle animation
+3. Model picker on the local forecast
+4. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
+5. Installable and offline behavior
+
+## Ideas raised but not scheduled
+
+- Days 2 and 3 of the severe outlook on the map
+- Plain base velocity for single-site radar (the source had only storm-relative velocity)
+- Glossary for forecast-discussion abbreviations
+- Renaming favorites
+- Collapsing the four screen buttons into one menu; collapsible day strip and timeline
+- Push notifications for alerts (needs a server, which the project has so far avoided)

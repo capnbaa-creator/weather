@@ -34,3 +34,30 @@ export function uvCategory(uv: number): string {
   const v = Math.round(uv);
   return v <= 2 ? "Low" : v <= 5 ? "Moderate" : v <= 7 ? "High" : v <= 10 ? "Very high" : "Extreme";
 }
+
+/**
+ * Height of the sun above the horizon, in degrees, at a place and time. Uses a simple
+ * declination formula and ignores the equation of time: accurate to a degree or two,
+ * which is ample for deciding whether a place is in daylight.
+ */
+export function solarElevationDeg(date: Date, lat: number, lon: number): number {
+  const rad = Math.PI / 180;
+  const start = Date.UTC(date.getUTCFullYear(), 0, 0);
+  const dayOfYear = (date.getTime() - start) / 86_400_000;
+  const declination = -23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10));
+  const utcHours = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+  const hourAngle = 15 * (utcHours + lon / 15 - 12);
+  const sinEl = Math.sin(lat * rad) * Math.sin(declination * rad) + Math.cos(lat * rad) * Math.cos(declination * rad) * Math.cos(hourAngle * rad);
+  return Math.asin(Math.max(-1, Math.min(1, sinEl))) / rad;
+}
+
+export type SatelliteProduct = "visible" | "infrared";
+
+/**
+ * Visible imagery shows clouds as the eye would, but only in daylight, and it is dim and
+ * shadowed near sunrise and sunset. Infrared works day and night. Use visible once the sun
+ * is reasonably high.
+ */
+export function satelliteProduct(sunElevationDeg: number): SatelliteProduct {
+  return sunElevationDeg > 12 ? "visible" : "infrared";
+}

@@ -20,7 +20,7 @@ export function createRadarPlayer(map: L.Map) {
     if (!layer) {
       layer = L.tileLayer(tileUrl(name), {
         // The national mosaic and the model are coarse; a single radar's own data is worth drawing two levels finer.
-        opacity: 0, maxNativeZoom: isSiteLayer(name) ? 12 : 10,
+        opacity: 0, maxNativeZoom: isSiteLayer(name) ? 12 : 10, zIndex: 5, // above the base map and satellite imagery
         attribution: "Radar &amp; HRRR: Iowa Environmental Mesonet / NWS",
       }).addTo(map);
       layers.set(name, layer);

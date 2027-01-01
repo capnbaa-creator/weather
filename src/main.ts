@@ -5,6 +5,8 @@ import { createAlertLayer } from "./map/alerts";
 import { createFrontLayer } from "./map/fronts";
 import { createCellLayer, createReportLayer } from "./map/storms";
 import { createOutlookLayer } from "./map/outlook";
+import { createSatelliteLayer } from "./map/satellite";
+import { satelliteProduct, solarElevationDeg, type SatelliteProduct } from "./lib/sky";
 import { fetchDay1Areas, fetchDiscussions, fetchPointOutlooks, fetchWatches } from "./data/outlooks";
 import { fetchCellsRaw, fetchReportsRaw, parseCells, parseReports } from "./data/storms";
 import { createLocator } from "./map/locate";
@@ -24,7 +26,7 @@ import { createLocalSheet } from "./ui/local";
 import { fetchOutlook, fetchSky, fromToday, skyToday, type DayOutlook, type SkyDay } from "./data/outlook";
 import { renderOutlook } from "./ui/outlook";
 import { createRadarPlayer } from "./map/player";
-import { fetchHrrrInit, fetchLatestComposite, fetchNearestRadar, fetchScans, type RadarSite } from "./data/mesonet";
+import { fetchHrrrInit, fetchLatestComposite, fetchNearestRadar, fetchSatelliteTime, fetchScans, type RadarSite } from "./data/mesonet";
 import { assembleTimeline, buildObsFrames, buildSiteFrames, nearestIndex, nowIndex, type Frame } from "./lib/timeline";
 import { ageMinutes, displayZone, formatTime, formatOffset, setDisplayZone } from "./lib/time";
 
@@ -397,6 +399,35 @@ setInterval(refreshOutlookMap, 15 * 60_000);
 setInterval(refreshPointOutlooks, 30 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshOutlookMap(); refreshPointOutlooks(); } });
 
+// ---- Satellite ----
+
+const satelliteLayer = createSatelliteLayer(map);
+const satLabel = $("status-sat");
+let satShown: SatelliteProduct | null = null;
+
+/** Visible imagery where the middle of the map is in full daylight, infrared otherwise. */
+function satelliteChoice(): SatelliteProduct {
+  const c = map.getCenter();
+  return satelliteProduct(solarElevationDeg(new Date(), c.lat, c.lng));
+}
+
+async function refreshSatellite() {
+  satLabel.hidden = !satelliteLayer.isOn();
+  if (!satelliteLayer.isOn()) return;
+  const product = satelliteChoice();
+  satShown = product;
+  let taken: Date | null = null;
+  try { taken = await fetchSatelliteTime(product); } catch { /* the image still loads; only its time is unknown */ }
+  if (!satelliteLayer.isOn()) return;
+  // Without the image time, refresh on a five-minute clock instead.
+  satelliteLayer.show(product, taken ? taken.toISOString() : String(Math.floor(Date.now() / 300_000)));
+  satLabel.textContent = `Satellite: ${product}${taken ? `, ${formatTime(taken, new Date())}` : ""}`;
+}
+setInterval(refreshSatellite, 5 * 60_000);
+// Day and night differ across the country: switch product only when moving the map crosses that line.
+map.on("moveend", () => { if (satelliteLayer.isOn() && satelliteChoice() !== satShown) refreshSatellite(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshSatellite(); });
+
 // ---- Layer menu ----
 
 const streetsLayer = createStreetsLayer(map);
@@ -409,6 +440,7 @@ function applyLayer(id: string, on: boolean) {
   else if (id === "cells") { cellLayer.setVisible(on); refreshCells(); }
   else if (id === "reports") { reportLayer.setVisible(on); refreshReports(); }
   else if (id === "outlook") { outlookLayer.setVisible(on); refreshOutlookMap(); }
+  else if (id === "satellite") { satelliteLayer.setVisible(on); refreshSatellite(); }
   else if (id === "fronts") {
     frontsOn = on;
     frontLayer.setVisible(on);
@@ -418,6 +450,7 @@ function applyLayer(id: string, on: boolean) {
 }
 const LAYERS = [
   { id: "radar", label: "Radar", note: "observed and future", on: true },
+  { id: "satellite", label: "Satellite", note: "clouds, day or night", on: false },
   { id: "streets", label: "Streets", note: "highways and major roads", on: true },
   { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },
   { id: "wind", label: "Wind", note: "station arrows", on: true },

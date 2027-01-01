@@ -18,15 +18,28 @@ export function createMap(el: HTMLElement, centre: L.LatLngTuple): L.Map {
   // Place names sit above the radar so towns stay readable under precipitation.
   map.createPane("labels").style.zIndex = "450";
   map.getPane("labels")!.style.pointerEvents = "none";
-  L.tileLayer(`${ESRI}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, {
+  grayLabels = L.tileLayer(`${ESRI}/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, {
     maxNativeZoom: 16, pane: "labels",
   }).addTo(map);
+  // Over satellite imagery the dark map's state lines are hidden and its pale labels are unreadable:
+  // this overlay has boundaries and outlined place names made to sit on imagery.
+  imageryLabels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+    maxNativeZoom: 16, pane: "labels",
+  });
 
   // Streets sit above the radar so they stay visible through precipitation, below the place names.
   map.createPane("roads").style.zIndex = "440";
   map.getPane("roads")!.style.pointerEvents = "none";
 
   return map;
+}
+
+let grayLabels: L.TileLayer, imageryLabels: L.TileLayer;
+
+/** Switch between the dark map's own labels and the boundaries-and-labels overlay used over imagery. */
+export function useImageryLabels(map: L.Map, on: boolean) {
+  (on ? grayLabels : imageryLabels).remove();
+  (on ? imageryLabels : grayLabels).addTo(map);
 }
 
 /** Esri's keyless roads overlay: highways when zoomed out, major streets with names when zoomed in. */

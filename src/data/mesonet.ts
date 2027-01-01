@@ -86,3 +86,20 @@ export async function fetchScans(siteId: string, product: string, hours = 2): Pr
   const q = `operation=list&radar=${encodeURIComponent(siteId)}&product=${encodeURIComponent(product)}&start=${minuteStamp(start)}&end=${minuteStamp(end)}`;
   return parseScans(await iemJson(`/json/radar.py?${q}`, { cache: "no-store" }));
 }
+
+// ---- Satellite imagery (GOES-East, continental US sector) ----
+
+export const SATELLITE_LAYER = { visible: "goes_east_conus_ch02", infrared: "goes_east_conus_ch13" } as const;
+const SATELLITE_META = { visible: "channel02/GOES-19_C02.json", infrared: "channel13/GOES-19_C13.json" } as const;
+
+/** When the current image was taken, from the image's metadata file. */
+export function parseSatelliteTime(json: unknown): Date {
+  const v = (json as { meta?: { valid?: unknown } } | null)?.meta?.valid;
+  const d = typeof v === "string" ? new Date(v) : new Date(NaN);
+  if (isNaN(d.getTime())) throw new Error("Bad satellite metadata");
+  return d;
+}
+
+export async function fetchSatelliteTime(product: keyof typeof SATELLITE_META): Promise<Date> {
+  return parseSatelliteTime(await iemJson(`/data/gis/images/GOES/conus/${SATELLITE_META[product]}`, { cache: "no-store" }));
+}
