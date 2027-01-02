@@ -1,4 +1,4 @@
-import { fetchLocalForecast, type ForecastSeries, type LocalForecast } from "../data/localForecast";
+import { BEST_MATCH, fetchLocalForecast, LOCAL_MODELS, modelLabel, readModelChoice, type ForecastSeries, type LocalForecast } from "../data/localForecast";
 import { nightBands, precipOnset, splitBySnow, totalBetween, totalOver } from "../lib/forecast";
 import { displayZone, formatTime, hourLabel, sameLocalDay } from "../lib/time";
 import { weatherIcon } from "./icons";
@@ -12,6 +12,7 @@ const RANGES = [
   { label: "7 days", fine: false, steps: 169 },
 ];
 const CACHE_MS = 15 * 60_000;
+const MODEL_KEY = "weather.localmodel.v1";
 const SERIES_1 = "#338ced", SERIES_2 = "#e76624", SERIES_3 = "#00a888"; // validated categorical slots 1-3 (dark)
 const NIGHT = "rgba(0, 0, 0, 0.28)";
 
@@ -31,6 +32,8 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
   let cursorIdx = 0;
   let plots: uPlot[] = [];
   let shown: ForecastSeries | null = null;
+  let model = BEST_MATCH;
+  try { model = readModelChoice(localStorage.getItem(MODEL_KEY)); } catch { /* storage unavailable: use the blend */ }
 
   const frame = createSheetFrame(root, {
     title: "Local forecast", sub: point.name, ranges: RANGES.map((r) => r.label),
@@ -49,10 +52,35 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
   credit.href = "https://open-meteo.com/";
   credit.target = "_blank";
   credit.rel = "noopener";
-  foot.append(
-    el("div", undefined, "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data. Each precipitation bar is the amount falling in the interval ending at that time, as liquid; bars are marked as snow when any snowfall is forecast in that interval. Shaded bands are night."),
-    credit,
-  );
+  const footText = el("div");
+  foot.append(footText, credit);
+  function renderFoot() {
+    const source = model === BEST_MATCH
+      ? "Forecast from Open-Meteo's automatic model blend (HRRR near term). True 15-minute model output covers roughly the first 18 hours; later 15-minute values are interpolated from hourly data."
+      : `Forecast from the ${modelLabel(model)} model alone (${LOCAL_MODELS.find((m) => m.id === model)?.note}), via Open-Meteo.${data?.fineInterpolated ? " This model supplies hourly values only; the 15-minute view is worked out from them." : ""} The day tiles on the main screen still use the automatic blend.`;
+    footText.textContent = `${source} Each precipitation bar is the amount falling in the interval ending at that time, as liquid; bars are marked as snow when any snowfall is forecast in that interval. Shaded bands are night.`;
+  }
+
+  // Model picker: the automatic blend, or one model on its own.
+  const picker = el("label", "l-model");
+  const select = el("select");
+  select.setAttribute("aria-label", "Forecast model");
+  for (const m of LOCAL_MODELS) {
+    const o = el("option", undefined, `${m.label} · ${m.note}`);
+    o.value = m.id;
+    select.append(o);
+  }
+  select.value = model;
+  const modelNote = el("div", "l-model-note");
+  picker.append(el("span", undefined, "Model"), select);
+  select.addEventListener("change", () => {
+    model = readModelChoice(select.value);
+    try { localStorage.setItem(MODEL_KEY, model); } catch { /* not persisted */ }
+    data = null; fetchedAt = 0; cursorIdx = 0;
+    draw();
+    load();
+  });
+
   const jump = el("button", "l-jump", "Forecaster's discussion ↓");
   jump.type = "button";
   const talk = el("section", "l-talk");
@@ -60,7 +88,7 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
   // The readout stays pinned only while its charts are on screen: sticky positioning ends with this wrapper.
   const chartWrap = el("div", "l-chartwrap");
   chartWrap.append(readout, charts);
-  frame.content.append(sunLine, jump, hours, summary, chartWrap, talk, foot);
+  frame.content.append(picker, modelNote, sunLine, jump, hours, summary, chartWrap, talk, foot);
 
   /** The local NWS office's written reasoning. Primary sections open; aviation, marine, and the like folded. */
   function renderDiscussion() {
@@ -126,7 +154,9 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     const { fine, hourly } = data;
     const onset = precipOnset(fine.time, fine.precip) ?? precipOnset(hourly.time, hourly.precip);
     let text: string;
-    if (onset === null) text = "No measurable precipitation in the next 7 days.";
+    const start = fine.time[0], horizon = data.horizon ?? start;
+    const covers = (hours: number) => horizon >= start + hours * 3600 - 1800; // does the model reach this far ahead?
+    if (onset === null) text = covers(168) ? "No measurable precipitation in the next 7 days." : `No measurable precipitation through ${formatTime(new Date(horizon * 1000), now)}, where this model ends.`;
     else if (onset * 1000 <= now.getTime()) text = "Measurable precipitation is expected in the current interval.";
     else text = `Measurable precipitation first expected around ${formatTime(new Date(onset * 1000), now)}.`;
     summary.append(el("h3", undefined, "Precipitation amounts"), el("p", "l-onset", text));
@@ -140,10 +170,11 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     const day3 = day1 === null && later === null ? null : Math.round(((day1 ?? 0) + (later ?? 0)) * 1000) / 1000;
     const tiles = el("div", "l-tiles");
     tiles.append(
-      tile("Next hour", inches(totalOver(fine.precip, 4))),
-      tile("Next 6 h", inches(totalOver(fine.precip, 24))),
-      tile("Next 24 h", inches(day1)),
-      tile("Next 3 days", inches(day3)),
+      // A total over a period the model does not fully cover would be an undercount, so it is left blank.
+      tile("Next hour", covers(1) ? inches(totalOver(fine.precip, 4)) : "–"),
+      tile("Next 6 h", covers(6) ? inches(totalOver(fine.precip, 24)) : "–"),
+      tile("Next 24 h", covers(24) ? inches(day1) : "–"),
+      tile("Next 3 days", covers(72) ? inches(day3) : "–", covers(72) ? undefined : "not covered"),
     );
     summary.append(tiles);
   }
@@ -202,6 +233,10 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     charts.replaceChildren();
     renderSummary();
     renderHours();
+    renderFoot();
+    // Say how far ahead a single model reaches, when that is short of the 7 days the screen can show.
+    const reach = data && data.horizon !== null && model !== BEST_MATCH ? Math.round((data.horizon - Date.now() / 1000) / 3600) : null;
+    modelNote.textContent = reach !== null && reach < 160 ? `${modelLabel(model)} forecasts about ${reach >= 48 ? `${Math.round(reach / 24)} days` : `${reach} hours`} ahead, to ${formatTime(new Date(data!.horizon! * 1000), new Date())}.` : "";
     if (!data) { shown = null; renderReadout(); return; }
 
     const src = range.fine ? data.fine : data.hourly;
@@ -277,17 +312,17 @@ export function createLocalSheet(root: HTMLElement, initial: { lat: number; lon:
     status.textContent = data ? "Updating…" : "Loading forecast…";
     status.classList.remove("error");
     charts.style.opacity = data ? "0.5" : "1"; // hold the previous render while refetching
-    const asked = point;
+    const asked = point, askedModel = model;
     try {
-      const got = await fetchLocalForecast(point.lat, point.lon, displayZone());
-      if (asked !== point) return; // the place changed while this was loading
+      const got = await fetchLocalForecast(point.lat, point.lon, displayZone(), model);
+      if (asked !== point || askedModel !== model) return; // the place or the model changed while this was loading
       data = got;
       fetchedAt = Date.now();
       status.textContent = `Updated ${formatTime(new Date(fetchedAt))}`;
       cursorIdx = 0;
       draw();
     } catch (e) {
-      if (asked !== point) return;
+      if (asked !== point || askedModel !== model) return;
       status.textContent = `Forecast unavailable${e instanceof Error && e.message ? `: ${e.message}` : ""}` +
         (data ? ` · showing data from ${formatTime(new Date(fetchedAt))}` : "");
       status.classList.add("error");

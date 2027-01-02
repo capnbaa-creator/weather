@@ -412,3 +412,9 @@ body.sheet-open { overflow: hidden; }
 /* ---- Wind flow key ---- */
 #flow-label { font-size: 13px; color: #c3ccd6; margin-bottom: 2px; }
 .flow-strong { color: #ffd166; font-weight: 600; }
+
+/* ---- Forecast model picker ---- */
+.l-model { display: flex; align-items: center; gap: 10px; margin: 2px 0 4px; font-size: 13px; color: #9aa6b2; }
+.l-model select { flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 1px solid #3d4854; border-radius: 8px; background: #161d26; color: #e8edf2; font-size: 14px; }
+.l-model-note { min-height: 0; margin-bottom: 6px; font-size: 12px; color: #ffb454; }
+.l-model-note:empty { display: none; }

@@ -22,11 +22,19 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
 - **Layers menu structure.** In the redesign, show layers that depend on another as a sub-category
   under it (for example "Future radar by type" and the radar view choice under Radar). The menu
   already records which layer requires which, so this is a display change.
+- **Wind flow: appearance.** Requested 2 Jan 2027, with no specifics yet; ask what should change
+  before restyling. Candidates: streak color and brightness, length and fade, density, speed, how
+  strong wind is marked, and how it reads over radar and satellite. Fits with the interface redesign.
 - **Wind flow tuning.** Reports older than 90 minutes are ignored; each map point averages airports
   within about 130 km (bell-curve weights, 70 km wide); streak speed rises with wind speed to the
   0.6 power; gold marks 25 mph or more. All are judgment calls. Gold streaks were not seen live.
 - **Map keys and screen space.** The satellite, totals, and forecast-by-type keys each add height to
   the timeline panel. Fold them into the interface redesign.
+- **Model picker: confirm on the phone.** The forecast service refuses the build machine, so how it
+  answers a request for one named model (plain or model-tagged variable names, whether 15-minute
+  data comes back, how far each model reaches) was handled for every case but never seen live.
+  Check each model once on the phone; a model that shows "no forecast for this place" or odd gaps
+  is the sign something differs from what was assumed.
 - **Forecast service checks.** Open-Meteo rate-limits the build machine, so the day tiles, hourly
   icons, UV, sun times, and snowfall were verified on the phone or with saved data, not live here.
 
@@ -42,12 +50,12 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
 
 ## Remaining features, in order
 
-1. Model picker on the local forecast
-2. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
-3. Installable and offline behavior
+1. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
+2. Installable and offline behavior
 
 ## Ideas raised but not scheduled
 
+- Let the model choice also drive the day tiles and hourly icons (today they stay on the blend)
 - Wind flow from a forecast model, so it can follow the timeline (today it is current reports only)
 - Wind flow over water and mountains, where airports are sparse and the field is empty or smoothed
 - Precipitation type on observed radar (the source colors only forecast frames by type)
