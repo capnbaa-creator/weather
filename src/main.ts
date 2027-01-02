@@ -7,6 +7,9 @@ import { createCellLayer, createReportLayer } from "./map/storms";
 import { createOutlookLayer } from "./map/outlook";
 import { createSatelliteLayer } from "./map/satellite";
 import { createTotalsLayer } from "./map/totals";
+import { createWindFlowLayer } from "./map/windflow";
+import { fetchWindReports } from "./data/windfield";
+import { buildWindGrid } from "./lib/windfield";
 import { PTYPE_KEY, TOTAL_TICKS_IN, totalsGradient, totalsPercent } from "./lib/precipscale";
 import { satelliteProduct, solarElevationDeg, type SatelliteProduct } from "./lib/sky";
 import { fToKelvin, IR_TICKS_F, legendGradient, legendPercent } from "./lib/satlegend";
@@ -523,6 +526,40 @@ async function refreshTotals() {
 setInterval(refreshTotals, 10 * 60_000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshTotals(); });
 
+// ---- Wind flow ----
+// Streaks animated along the current wind, from a field built out of every airport report in the country.
+
+const flowLayer = createWindFlowLayer(map);
+const flowBox = $("flow-box"), flowLabel = $("flow-label");
+let flowFetchedAt = 0, flowSeq = 0;
+let flowInfo: { count: number; newest: Date | null } | null = null;
+function renderFlowLabel() {
+  if (!flowInfo) return;
+  flowLabel.textContent = `Wind now · ${flowInfo.count.toLocaleString()} airports${flowInfo.newest ? ` · ${formatTime(flowInfo.newest, new Date())}` : ""}`;
+}
+
+async function refreshFlow() {
+  flowBox.hidden = !flowLayer.isOn();
+  if (!flowLayer.isOn() || Date.now() - flowFetchedAt < 9 * 60_000) return;
+  const seq = ++flowSeq;
+  if (!flowFetchedAt) flowLabel.textContent = "Wind flow: loading…";
+  try {
+    const reports = await fetchWindReports();
+    if (seq !== flowSeq || !flowLayer.isOn()) return;
+    if (reports.stations.length < 50) throw new Error("Too few wind reports");
+    flowLayer.setGrid(buildWindGrid(reports.stations));
+    flowFetchedAt = Date.now();
+    flowInfo = { count: reports.stations.length, newest: reports.newest };
+    renderFlowLabel();
+  } catch {
+    if (seq !== flowSeq) return;
+    // Old wind is worse than none: after a failed update, stop drawing once the field is 30 minutes old.
+    if (Date.now() - flowFetchedAt > 30 * 60_000) { flowLayer.setGrid(null); flowFetchedAt = 0; flowInfo = null; flowLabel.textContent = "Wind flow unavailable"; }
+  }
+}
+setInterval(refreshFlow, 5 * 60_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshFlow(); });
+
 // ---- Map keys ----
 // The keys share one slot. With several showing, the slot swipes sideways, so the panel stays short
 // enough to leave room for the map and the buttons above it.
@@ -562,6 +599,7 @@ function applyLayer(id: string, on: boolean) {
   else if (id === "outlook") { outlookLayer.setVisible(on); refreshOutlookMap(); }
   else if (id === "satellite") { satelliteLayer.setVisible(on); refreshSatellite(); }
   else if (id === "totals") { totalsLayer.setVisible(on); refreshTotals(); }
+  else if (id === "flow") { flowLayer.setVisible(on); refreshFlow(); }
   else if (id === "ptype") {
     forecastByType = on;
     // Observed radar has no type colors, so when the user turns this on while viewing it, move to
@@ -592,6 +630,7 @@ const LAYERS = [
   { id: "streets", label: "Streets", note: "highways and major roads", on: true },
   { id: "fronts", label: "Fronts", note: "with highs and lows", on: false },
   { id: "wind", label: "Wind", note: "station arrows", on: true },
+  { id: "flow", label: "Wind flow", note: "animated", on: false },
   { id: "warnings", label: "Alert areas", note: "warning outlines", on: false },
   { id: "cells", label: "Storm cells", note: "with 60-minute paths", on: true },
   { id: "reports", label: "Storm reports", note: "last 12 hours", on: false },
@@ -702,6 +741,7 @@ function rerenderTimes() {
   syncFronts();
   alertsUi.update(alertState);
   renderOutlook(outlookEl, fromToday(outlookDays, new Date()), outlookDays.length ? "ready" : "loading");
+  renderFlowLabel();
 }
 
 function showPlaceName() {

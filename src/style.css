@@ -408,3 +408,7 @@ body.sheet-open { overflow: hidden; }
 
 /* When the screen is too short for a column of buttons above the round buttons, use two columns. */
 #sheet-buttons.grid { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: stretch; }
+
+/* ---- Wind flow key ---- */
+#flow-label { font-size: 13px; color: #c3ccd6; margin-bottom: 2px; }
+.flow-strong { color: #ffd166; font-weight: 600; }

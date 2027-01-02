@@ -1,0 +1,905 @@
+{
+"note": "Trimmed from /api/1/currents.json?networkclass=ASOS&country=US fetched 2027-01-02T16:38Z: stations near Memphis, plus a few stale, calm, and direction-less rows from elsewhere.",
+"data": [
+{
+"station": "M21",
+"network": "KY_ASOS",
+"lat": 37.2262,
+"lon": -87.1564,
+"sknt": 6.0,
+"drct": 60.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "BVX",
+"network": "AR_ASOS",
+"lat": 35.72611,
+"lon": -91.64722,
+"sknt": 3.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "TUP",
+"network": "MS_ASOS",
+"lat": 34.26224874,
+"lon": -88.77128708,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "PAH",
+"network": "KY_ASOS",
+"lat": 37.0563,
+"lon": -88.7744,
+"sknt": 7.0,
+"drct": 90.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "JFX",
+"network": "AL_ASOS",
+"lat": 33.902,
+"lon": -87.3142,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "15M",
+"network": "MS_ASOS",
+"lat": 34.7723,
+"lon": -88.1659,
+"sknt": 3.0,
+"drct": 140.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "DRP",
+"network": "AR_ASOS",
+"lat": 35.1200522,
+"lon": -90.8265014,
+"sknt": 7.0,
+"drct": 50.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "GDA",
+"network": "KY_ASOS",
+"lat": 37.3344,
+"lon": -88.1095,
+"sknt": 6.0,
+"drct": 90.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "CIR",
+"network": "IL_ASOS",
+"lat": 37.0647,
+"lon": -89.2196,
+"sknt": 8.0,
+"drct": 80.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "EOD",
+"network": "TN_ASOS",
+"lat": 36.5676526,
+"lon": -87.48145,
+"sknt": 9.0,
+"drct": 80.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:25:00Z"
+},
+{
+"station": "MAW",
+"network": "MO_ASOS",
+"lat": 36.6005,
+"lon": -89.9922,
+"sknt": 6.0,
+"drct": 80.0,
+"gust": 14.0,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "CRX",
+"network": "MS_ASOS",
+"lat": 34.92080626,
+"lon": -88.60710489,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "DYR",
+"network": "TN_ASOS",
+"lat": 35.99797,
+"lon": -89.40658,
+"sknt": 7.0,
+"drct": 70.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "NQA",
+"network": "TN_ASOS",
+"lat": 35.35667,
+"lon": -89.87028,
+"sknt": 4.0,
+"drct": 80.0,
+"gust": null,
+"utc_valid": "2027-01-02T14:50:00Z"
+},
+{
+"station": "PBF",
+"network": "AR_ASOS",
+"lat": 34.175,
+"lon": -91.93472,
+"sknt": 5.0,
+"drct": 180.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "ELD",
+"network": "AR_ASOS",
+"lat": 33.22097,
+"lon": -92.81328,
+"sknt": 9.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:30:00Z"
+},
+{
+"station": "TKX",
+"network": "MO_ASOS",
+"lat": 36.2258619,
+"lon": -90.0366411,
+"sknt": 7.0,
+"drct": 80.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "SIK",
+"network": "MO_ASOS",
+"lat": 36.9027,
+"lon": -89.5577,
+"sknt": 10.0,
+"drct": 60.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "M30",
+"network": "IL_ASOS",
+"lat": 37.18589,
+"lon": -88.75061,
+"sknt": 6.0,
+"drct": 20.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "ARG",
+"network": "AR_ASOS",
+"lat": 36.12467,
+"lon": -90.92511,
+"sknt": 6.0,
+"drct": 50.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "2M2",
+"network": "TN_ASOS",
+"lat": 35.2343,
+"lon": -87.2579,
+"sknt": 6.0,
+"drct": 60.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "FYE",
+"network": "TN_ASOS",
+"lat": 35.2061,
+"lon": -89.3929,
+"sknt": 3.0,
+"drct": 130.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "CDH",
+"network": "AR_ASOS",
+"lat": 33.6227992,
+"lon": -92.7633953,
+"sknt": 3.0,
+"drct": 180.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "ORK",
+"network": "AR_ASOS",
+"lat": 34.8331,
+"lon": -92.2541,
+"sknt": 4.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "CGI",
+"network": "MO_ASOS",
+"lat": 37.22532,
+"lon": -89.57075,
+"sknt": 9.0,
+"drct": 100.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "UNO",
+"network": "MO_ASOS",
+"lat": 36.87843,
+"lon": -91.90268,
+"sknt": 9.0,
+"drct": 110.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "M04",
+"network": "TN_ASOS",
+"lat": 35.5834,
+"lon": -89.5872,
+"sknt": 6.0,
+"drct": 100.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:10:00Z"
+},
+{
+"station": "POF",
+"network": "MO_ASOS",
+"lat": 36.77394,
+"lon": -90.32486,
+"sknt": 6.0,
+"drct": 60.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "2I0",
+"network": "KY_ASOS",
+"lat": 37.3559,
+"lon": -87.3982,
+"sknt": 13.0,
+"drct": 80.0,
+"gust": 16.0,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "M25",
+"network": "KY_ASOS",
+"lat": 36.7691,
+"lon": -88.5847,
+"sknt": 10.0,
+"drct": 110.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "SZY",
+"network": "TN_ASOS",
+"lat": 35.2029,
+"lon": -88.4984,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "5A6",
+"network": "MS_ASOS",
+"lat": 33.465,
+"lon": -89.7302,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "M40",
+"network": "MS_ASOS",
+"lat": 33.8738,
+"lon": -88.4897,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "PHT",
+"network": "TN_ASOS",
+"lat": 36.3359,
+"lon": -88.3844,
+"sknt": 9.0,
+"drct": 70.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:10:00Z"
+},
+{
+"station": "HVC",
+"network": "KY_ASOS",
+"lat": 36.857,
+"lon": -87.4551,
+"sknt": 9.0,
+"drct": 70.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "FLP",
+"network": "AR_ASOS",
+"lat": 36.29089,
+"lon": -92.59025,
+"sknt": 3.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2026-12-25T15:56:00Z"
+},
+{
+"station": "4M9",
+"network": "AR_ASOS",
+"lat": 36.4042314,
+"lon": -90.6479264,
+"sknt": 10.0,
+"drct": 60.0,
+"gust": 17.0,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "LLQ",
+"network": "AR_ASOS",
+"lat": 33.64,
+"lon": -91.75,
+"sknt": 7.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "CKV",
+"network": "TN_ASOS",
+"lat": 36.62188,
+"lon": -87.41495,
+"sknt": 10.0,
+"drct": 90.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:52:00Z"
+},
+{
+"station": "SNH",
+"network": "TN_ASOS",
+"lat": 35.1703,
+"lon": -88.2167,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:10:00Z"
+},
+{
+"station": "UOX",
+"network": "MS_ASOS",
+"lat": 34.3843333,
+"lon": -89.5368056,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "STF",
+"network": "MS_ASOS",
+"lat": 33.4331,
+"lon": -88.8486,
+"sknt": 3.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "UTA",
+"network": "MS_ASOS",
+"lat": 34.68111,
+"lon": -90.34667,
+"sknt": 3.0,
+"drct": 130.0,
+"gust": null,
+"utc_valid": "2026-12-30T16:15:00Z"
+},
+{
+"station": "HKA",
+"network": "AR_ASOS",
+"lat": 35.93781099,
+"lon": -89.83318737,
+"sknt": 5.0,
+"drct": 110.0,
+"gust": null,
+"utc_valid": "2026-12-31T02:53:00Z"
+},
+{
+"station": "TCL",
+"network": "AL_ASOS",
+"lat": 33.2119,
+"lon": -87.6161,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:13:00Z"
+},
+{
+"station": "CEY",
+"network": "KY_ASOS",
+"lat": 36.6646,
+"lon": -88.3728,
+"sknt": 9.0,
+"drct": 90.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "CKM",
+"network": "MS_ASOS",
+"lat": 34.2997222,
+"lon": -90.5123056,
+"sknt": 3.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "GLH",
+"network": "MS_ASOS",
+"lat": 33.48288,
+"lon": -90.98561,
+"sknt": 10.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "GWO",
+"network": "MS_ASOS",
+"lat": 33.49433,
+"lon": -90.08471,
+"sknt": 7.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:31:00Z"
+},
+{
+"station": "MRC",
+"network": "TN_ASOS",
+"lat": 35.5544,
+"lon": -87.1791,
+"sknt": 9.0,
+"drct": 90.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:10:00Z"
+},
+{
+"station": "CBM",
+"network": "MS_ASOS",
+"lat": 33.64383,
+"lon": -88.44383,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "GTR",
+"network": "MS_ASOS",
+"lat": 33.45033,
+"lon": -88.59136,
+"sknt": 5.0,
+"drct": 190.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "RNV",
+"network": "MS_ASOS",
+"lat": 33.7611,
+"lon": -90.7579,
+"sknt": 11.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "GZS",
+"network": "TN_ASOS",
+"lat": 35.1537,
+"lon": -87.0568,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "HOP",
+"network": "KY_ASOS",
+"lat": 36.66857,
+"lon": -87.49618,
+"sknt": 12.0,
+"drct": 100.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:25:00Z"
+},
+{
+"station": "HZD",
+"network": "TN_ASOS",
+"lat": 36.089,
+"lon": -88.4654,
+"sknt": 8.0,
+"drct": 100.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "M08",
+"network": "TN_ASOS",
+"lat": 35.2145,
+"lon": -89.0434,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "OLV",
+"network": "MS_ASOS",
+"lat": 34.97875,
+"lon": -89.7868611,
+"sknt": 3.0,
+"drct": 180.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:50:00Z"
+},
+{
+"station": "UCY",
+"network": "TN_ASOS",
+"lat": 36.3797,
+"lon": -88.9857,
+"sknt": 5.0,
+"drct": 80.0,
+"gust": 11.0,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "AWM",
+"network": "AR_ASOS",
+"lat": 35.13506,
+"lon": -90.23445,
+"sknt": 4.0,
+"drct": 50.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:27:00Z"
+},
+{
+"station": "BPK",
+"network": "AR_ASOS",
+"lat": 36.37,
+"lon": -92.47,
+"sknt": 7.0,
+"drct": 140.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:08:00Z"
+},
+{
+"station": "LIT",
+"network": "AR_ASOS",
+"lat": 34.7273,
+"lon": -92.23573,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:34:00Z"
+},
+{
+"station": "SRC",
+"network": "AR_ASOS",
+"lat": 35.21,
+"lon": -91.74,
+"sknt": 3.0,
+"drct": 40.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "SGT",
+"network": "AR_ASOS",
+"lat": 34.59948,
+"lon": -91.575,
+"sknt": 5.0,
+"drct": 210.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:24:00Z"
+},
+{
+"station": "LRF",
+"network": "AR_ASOS",
+"lat": 34.91677,
+"lon": -92.14654,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "CXW",
+"network": "AR_ASOS",
+"lat": 35.0199,
+"lon": -92.5551,
+"sknt": 4.0,
+"drct": 170.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "SUZ",
+"network": "AR_ASOS",
+"lat": 34.5904,
+"lon": -92.4794,
+"sknt": 4.0,
+"drct": 160.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "M02",
+"network": "TN_ASOS",
+"lat": 36.1279444,
+"lon": -87.4298333,
+"sknt": 5.0,
+"drct": 70.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "BDQ",
+"network": "AR_ASOS",
+"lat": 35.136233,
+"lon": -92.713708,
+"sknt": 5.0,
+"drct": 90.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "MKL",
+"network": "TN_ASOS",
+"lat": 35.59306,
+"lon": -88.91667,
+"sknt": 9.0,
+"drct": 80.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "MEM",
+"network": "TN_ASOS",
+"lat": 35.06111,
+"lon": -89.985,
+"sknt": 3.0,
+"drct": 50.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:54:00Z"
+},
+{
+"station": "LMS",
+"network": "MS_ASOS",
+"lat": 33.1462,
+"lon": -89.0625,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "01M",
+"network": "MS_ASOS",
+"lat": 34.4917,
+"lon": -88.2011,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "2M8",
+"network": "TN_ASOS",
+"lat": 35.279,
+"lon": -89.9315,
+"sknt": 3.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "M19",
+"network": "AR_ASOS",
+"lat": 35.6377178,
+"lon": -91.1763756,
+"sknt": 4.0,
+"drct": 40.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:56:00Z"
+},
+{
+"station": "CCA",
+"network": "AR_ASOS",
+"lat": 35.5977694,
+"lon": -92.4516167,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "9A4",
+"network": "AL_ASOS",
+"lat": 34.6593889,
+"lon": -87.3488333,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "JBR",
+"network": "AR_ASOS",
+"lat": 35.8356729,
+"lon": -90.6442296,
+"sknt": 8.0,
+"drct": 60.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:07:00Z"
+},
+{
+"station": "MSL",
+"network": "AL_ASOS",
+"lat": 34.74385,
+"lon": -87.59962,
+"sknt": null,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+},
+{
+"station": "M01",
+"network": "TN_ASOS",
+"lat": 35.2007,
+"lon": -90.054,
+"sknt": 4.0,
+"drct": 60.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "PVE",
+"network": "TN_ASOS",
+"lat": 35.6564,
+"lon": -88.1954,
+"sknt": 4.0,
+"drct": 80.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "PMU",
+"network": "MS_ASOS",
+"lat": 34.3635,
+"lon": -89.8929,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "4M3",
+"network": "AR_ASOS",
+"lat": 34.8082222,
+"lon": -91.7121111,
+"sknt": 3.0,
+"drct": 140.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "NWL",
+"network": "TX_ASOS",
+"lat": 27.63584,
+"lon": -97.3134,
+"sknt": null,
+"drct": null,
+"gust": null,
+"utc_valid": "2026-12-27T16:53:00Z"
+},
+{
+"station": "APG",
+"network": "MD_ASOS",
+"lat": 39.46622,
+"lon": -76.16881,
+"sknt": 6.0,
+"drct": 330.0,
+"gust": null,
+"utc_valid": "2026-12-31T17:55:00Z"
+},
+{
+"station": "FVX",
+"network": "VA_ASOS",
+"lat": 37.35753,
+"lon": -78.43781,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2026-12-31T10:35:00Z"
+},
+{
+"station": "MPE",
+"network": "MS_ASOS",
+"lat": 32.799,
+"lon": -89.126,
+"sknt": 4.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "15J",
+"network": "GA_ASOS",
+"lat": 31.1367578,
+"lon": -83.454223,
+"sknt": 4.0,
+"drct": null,
+"gust": null,
+"utc_valid": "2027-01-02T16:15:00Z"
+},
+{
+"station": "RKR",
+"network": "OK_ASOS",
+"lat": 35.02,
+"lon": -94.62,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T16:35:00Z"
+},
+{
+"station": "SMF",
+"network": "CA_ASOS",
+"lat": 38.69542,
+"lon": -121.59078,
+"sknt": 0.0,
+"drct": 0.0,
+"gust": null,
+"utc_valid": "2027-01-02T15:53:00Z"
+}
+]
+}

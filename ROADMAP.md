@@ -22,6 +22,9 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
 - **Layers menu structure.** In the redesign, show layers that depend on another as a sub-category
   under it (for example "Future radar by type" and the radar view choice under Radar). The menu
   already records which layer requires which, so this is a display change.
+- **Wind flow tuning.** Reports older than 90 minutes are ignored; each map point averages airports
+  within about 130 km (bell-curve weights, 70 km wide); streak speed rises with wind speed to the
+  0.6 power; gold marks 25 mph or more. All are judgment calls. Gold streaks were not seen live.
 - **Map keys and screen space.** The satellite, totals, and forecast-by-type keys each add height to
   the timeline panel. Fold them into the interface redesign.
 - **Forecast service checks.** Open-Meteo rate-limits the build machine, so the day tiles, hourly
@@ -39,13 +42,14 @@ Working notes on what is left and what to revisit. Newest decisions are in the c
 
 ## Remaining features, in order
 
-1. Wind particle animation
-2. Model picker on the local forecast
-3. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
-4. Installable and offline behavior
+1. Model picker on the local forecast
+2. Interface redesign (attractive, functional, high-tech heads-up-display feel; original design)
+3. Installable and offline behavior
 
 ## Ideas raised but not scheduled
 
+- Wind flow from a forecast model, so it can follow the timeline (today it is current reports only)
+- Wind flow over water and mountains, where airports are sparse and the field is empty or smoothed
 - Precipitation type on observed radar (the source colors only forecast frames by type)
 - Forecast precipitation totals on the map (none found without a key; the Forecast screen has point totals)
 - Tap the map for the precipitation total at a point
